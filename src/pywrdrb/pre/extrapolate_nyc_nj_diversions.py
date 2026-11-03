@@ -49,6 +49,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 import datetime
+import pathlib
+import zlib
 
 from pywrdrb.utils.constants import cfs_to_mgd
 from pywrdrb.pre._mpi_utils import bcast_with_error, point_to_point_gather
@@ -909,7 +911,7 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
             raise ValueError("No processed data available. Run the process() method first.")
         
         # Get output file path
-        output_file = self.output_dirs["diversion"]
+        output_file = pathlib.Path(self.output_dirs["diversion"])
         
         # Ensure output directory exists
         output_file.parent.mkdir(parents=True, exist_ok=True)
@@ -1125,6 +1127,11 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
     This class extends ExtrapolatedDiversionPreprocessor to create multiple 
     realizations of extrapolated diversion data, allowing for ensembles with 
     unique diversion dynamics for each realization.
+
+    The regression residual draws of each realization are seeded from
+    ``(seed, flow_type, realization_id)`` (``_realization_seed``), so a
+    realization's demand series is reproducible and independent of the MPI
+    rank count and of the order in which realizations are processed.
     """
     def __init__(self,
                  loc,
@@ -1133,7 +1140,8 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
                  realization_ids=None,
                  use_mpi=True,
                  comm=None,
-                 max_mean_demand=None):
+                 max_mean_demand=None,
+                 seed=1):
         """
         Initialize the ExtrapolatedDiversionEnsemblePreprocessor.
 
@@ -1152,6 +1160,11 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
         max_mean_demand : float, optional
             Maximum allowable mean monthly demand (MGD). If None, uses defaults
             (NYC: 800 MGD, NJ: 100 MGD). See ExtrapolatedDiversionPreprocessor.
+        seed : int, optional
+            Root seed of the per-realization residual draws (default: 1). Each
+            realization reseeds NumPy's global RNG from
+            ``SeedSequence([seed, crc32(flow_type), realization_id])`` before
+            its extrapolation.
         """
         super().__init__(loc=loc,
                          flow_type=flow_type,
@@ -1159,6 +1172,7 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
 
         self.ensemble_hdf5_file = ensemble_hdf5_file
         self.realization_ids = realization_ids
+        self.seed = int(seed)
 
         assert loc in ["nyc", "nj"], f"Invalid location specified. Expected 'nyc' or 'nj'. Got {loc}"
         self.loc = loc
@@ -1187,6 +1201,30 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
 
         # Storage for ensemble results
         self.ensemble_diversions = {}
+
+    def _realization_seed(self, realization_id):
+        """
+        Deterministic per-realization seed for the regression residual draws.
+
+        Parameters
+        ----------
+        realization_id : str or int
+            The realization whose extrapolation is about to run.
+
+        Returns
+        -------
+        int
+            A 32-bit seed derived from ``(self.seed, flow_type, realization_id)``.
+            Non-integer ids are hashed with CRC-32.
+        """
+        try:
+            rid = int(realization_id)
+        except (TypeError, ValueError):
+            rid = zlib.crc32(str(realization_id).encode("utf-8"))
+        ss = np.random.SeedSequence(
+            [self.seed, zlib.crc32(str(self.flow_type).encode("utf-8")), rid]
+        )
+        return int(ss.generate_state(1, dtype=np.uint32)[0])
 
     def _extract_realization_from_open_file(self, hdf5_file, realization_id):
         """
@@ -1330,6 +1368,10 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
             # Ensure delTrenton column exists (required for NJ)
             if self.loc == "nj" and "delTrenton" not in extrapolation_flow_i.columns:
                 raise ValueError(f"Custom flow data must contain 'delTrenton' column for NJ diversions.")
+
+            # Deterministic per-realization residual draws: independent of the
+            # rank count and of the order realizations are processed in.
+            np.random.seed(self._realization_seed(realization_id))
 
             # Set the extrapolation_flow with this realization
             # This attribute is expected before super().process() is called

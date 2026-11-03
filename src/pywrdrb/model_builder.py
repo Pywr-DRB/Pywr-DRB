@@ -98,6 +98,11 @@ class Options:
         If "custom", use data provided in custom <flowtype>/ folder. Expects to find "diversion_nj_extrapolated_mgd.csv" and "diversion_nyc_extrapolated_mgd.csv".
         If "constant_max", assume demand is equal to max allotment under FFMP.
         Default is "historical".
+    nj_demand_source : Optional[str] = None
+        NJ-only override of ``nyc_nj_demand_source`` (same options). When None, NJ
+        follows ``nyc_nj_demand_source``. Lets NYC run the per-realization
+        extrapolated demand ("custom") while NJ is held at its Decree allocation
+        ("constant_max").
     temperature_model: Optional[dict] = None
         If given, use LSTM model to predict temperature at Lordville. Default is None.
         {"PywrDRB_ML_plugin_path": None, "start_date": None,
@@ -141,6 +146,7 @@ class Options:
     NSCENARIOS: int = 1
     inflow_ensemble_indices: Optional[List[int]] = None
     nyc_nj_demand_source: str = "historical"  # "historical", "custom", "constant_max"
+    nj_demand_source: Optional[str] = None  # NJ-only override of nyc_nj_demand_source
     temperature_model: Optional[dict] = None
     salinity_model: Optional[dict] = None
     run_starfit_sensitivity_analysis: bool = False
@@ -313,6 +319,7 @@ class ModelBuilder:
             Dictionary of options to pass to the model builder. Options include:
             inflow_ensemble_indices (list of int): List of indices to use for inflow ensemble scenarios.
             nyc_nj_demand_source (str): Options: "historical", "custom", "constant_max". Default is "historical". See Options class docstring for details.
+            nj_demand_source (str, optional): NJ-only override of nyc_nj_demand_source (same options). None follows nyc_nj_demand_source.
             temperature_model (dict): If given, we use LSTM model to predict temperature at Lordville.
             salinity_model (dict): If given, we use LSTM model to predict salinity at Trenton.
             run_starfit_sensitivity_analysis (bool): If True, we run STARFIT sensitivity analysis.
@@ -1548,115 +1555,110 @@ class ModelBuilder:
         ### Edge linking Delaware River at DRCanal to NJ deliveries
         model_dict["edges"].append(["link_delDRCanal", "delivery_nj"])
 
+    _DEMAND_SOURCES = ("historical", "custom", "constant_max")
+
+    def _demand_source(self, loc):
+        """Resolve the demand source for one delivery location.
+
+        Parameters
+        ----------
+        loc : str
+            "nyc" or "nj".
+
+        Returns
+        -------
+        str
+            ``options.nyc_nj_demand_source``, except that NJ uses
+            ``options.nj_demand_source`` when that override is set.
+        """
+        source = self.options.nyc_nj_demand_source
+        if loc == "nj" and self.options.nj_demand_source is not None:
+            source = self.options.nj_demand_source
+        if source not in self._DEMAND_SOURCES:
+            raise ValueError(
+                f"Invalid {loc} demand source: {source}. Options are "
+                f"{', '.join(repr(o) for o in self._DEMAND_SOURCES)}."
+            )
+        return source
+
     def add_parameter_nyc_and_nj_demands(self):
         """
         Add nyc and nj demands to model parameters.
+
+        Each location resolves its own source (``_demand_source``):
+        "historical" reads pywrdrb's extrapolated historical deliveries,
+        "custom" reads the extrapolated series in the ``flows/{inflow_type}``
+        folder (the per-realization ``DiversionEnsemble`` HDF5 when
+        ``inflow_ensemble_indices`` is set, else the CSV), and "constant_max"
+        holds demand at the FFMP maximum allotment.
         """
         model_dict = self.model_dict
-        nyc_nj_demand_source = self.options.nyc_nj_demand_source
         inflow_ensemble_indices = self.options.inflow_ensemble_indices
+        inflow_type = self.inflow_type
 
-        ### Demands for NYC & NJ deliveries
-        # If 'historical', use internal historical extrapolated deliveries based on USGS flows
-        if nyc_nj_demand_source == "historical":
-            # NYC
-            model_dict["parameters"][f"demand_nyc"] = {
-                "type": "dataframe",
-                "url": pn.diversions.get_str("diversion_nyc_extrapolated_mgd.csv"),
+        # Per-location file / column / constant names.
+        specs = {
+            "nyc": {
+                "file": "diversion_nyc_extrapolated_mgd.csv",
                 "column": "aggregate",
-                "index_col": "datetime",
-                "parse_dates": True,
-            }
+                "constant": "max_flow_baseline_delivery_nyc",
+            },
+            "nj": {
+                "file": "diversion_nj_extrapolated_mgd.csv",
+                "column": None,
+                "constant": "max_flow_baseline_monthlyAvg_delivery_nj",
+            },
+        }
 
-            # NJ
-            model_dict["parameters"][f"demand_nj"] = {
-                "type": "dataframe",
-                "url": pn.diversions.get_str("diversion_nj_extrapolated_mgd.csv"),
-                "index_col": "datetime",
-                "parse_dates": True,
-            }
+        for loc, spec in specs.items():
+            source = self._demand_source(loc)
 
-        # If 'custom', then take from the custom inflow_type folder
-        # These are generated by pywrdrb.pre.ExtrapolatedDiversionPreprocessor
-        elif nyc_nj_demand_source == "custom":
-            inflow_type = self.inflow_type
-
-            # Check if using ensemble diversions or single-scenario diversions
-            if inflow_ensemble_indices is not None:
-                # Using ensemble diversions - use DiversionEnsemble parameter
-                # NYC
-                model_dict["parameters"][f"demand_nyc"] = {
-                    "type": "DiversionEnsemble",
-                    "diversion_location": "nyc",
-                    "inflow_type": inflow_type,
-                    "diversion_ensemble_indices": inflow_ensemble_indices,
-                }
-
-                # NJ
-                model_dict["parameters"][f"demand_nj"] = {
-                    "type": "DiversionEnsemble",
-                    "diversion_location": "nj",
-                    "inflow_type": inflow_type,
-                    "diversion_ensemble_indices": inflow_ensemble_indices,
-                }
-            else:
-                # Using single-scenario diversions - use dataframe parameter
-                nyc_div_fname = str(
-                    pn.sc.get(f"flows/{inflow_type}")
-                    / "diversion_nyc_extrapolated_mgd.csv"
-                )
-                nj_div_fname = str(
-                    pn.sc.get(f"flows/{inflow_type}")
-                    / "diversion_nj_extrapolated_mgd.csv"
-                )
-
-                # make sure both files exist
-                assert os.path.exists(
-                    nyc_div_fname
-                ), f"Custom NYC demand file {nyc_div_fname} does not exist but is required when nyc_nj_demand_source is 'custom'."
-                assert os.path.exists(
-                    nj_div_fname
-                ), f"Custom NJ demand file {nj_div_fname} does not exist but is required when nyc_nj_demand_source is 'custom'."
-
-                # NYC
-                model_dict["parameters"][f"demand_nyc"] = {
+            if source == "historical":
+                # Internal historical extrapolated deliveries based on USGS flows
+                param = {
                     "type": "dataframe",
-                    "url": nyc_div_fname,
-                    "column": "aggregate",
+                    "url": pn.diversions.get_str(spec["file"]),
                     "index_col": "datetime",
                     "parse_dates": True,
                 }
+                if spec["column"] is not None:
+                    param["column"] = spec["column"]
 
-                # NJ
-                model_dict["parameters"][f"demand_nj"] = {
-                    "type": "dataframe",
-                    "url": nj_div_fname,
-                    "index_col": "datetime",
-                    "parse_dates": True,
+            elif source == "custom":
+                # Generated by pywrdrb.pre.ExtrapolatedDiversion(Ensemble)Preprocessor
+                # into the custom flows/{inflow_type} folder.
+                if inflow_ensemble_indices is not None:
+                    param = {
+                        "type": "DiversionEnsemble",
+                        "diversion_location": loc,
+                        "inflow_type": inflow_type,
+                        "diversion_ensemble_indices": inflow_ensemble_indices,
+                    }
+                else:
+                    fname = str(pn.sc.get(f"flows/{inflow_type}") / spec["file"])
+                    assert os.path.exists(fname), (
+                        f"Custom {loc.upper()} demand file {fname} does not exist "
+                        f"but is required when the {loc} demand source is 'custom'."
+                    )
+                    param = {
+                        "type": "dataframe",
+                        "url": fname,
+                        "index_col": "datetime",
+                        "parse_dates": True,
+                    }
+                    if spec["column"] is not None:
+                        param["column"] = spec["column"]
+
+            else:  # constant_max: demand equal to the max allotment under FFMP
+                param = {
+                    "type": "constant",
+                    "url": pn.operational_constants.get_str("constants.csv"),
+                    "column": "value",
+                    "index_col": "parameter",
+                    "index": spec["constant"],
                 }
 
-        # Otherwise, assume demand is equal to max allotment under FFMP
-        elif nyc_nj_demand_source == "constant_max":
-            # NYC
-            model_dict["parameters"][f"demand_nyc"] = {
-                "type": "constant",
-                "url": pn.operational_constants.get_str("constants.csv"),
-                "column": "value",
-                "index_col": "parameter",
-                "index": "max_flow_baseline_delivery_nyc",
-            }
-            # NJ
-            model_dict["parameters"][f"demand_nj"] = {
-                "type": "constant",
-                "url": pn.operational_constants.get_str("constants.csv"),
-                "column": "value",
-                "index_col": "parameter",
-                "index": "max_flow_baseline_monthlyAvg_delivery_nj",
-            }
-        else:
-            raise ValueError(
-                f"Invalid nyc_nj_demand_source: {nyc_nj_demand_source}. Options are 'historical', 'custom', or 'constant_max'."
-            )
+            model_dict["parameters"][f"demand_{loc}"] = param
 
     def add_parameter_nyc_reservoirs_operational_regimes(self):
         """
@@ -2152,7 +2154,7 @@ class ModelBuilder:
         model_dict = self.model_dict
         inflow_ensemble_indices = self.options.inflow_ensemble_indices
         inflow_type = self.inflow_type
-        nyc_nj_demand_source = self.options.nyc_nj_demand_source
+        nj_demand_source = self._demand_source("nj")
 
         ### total predicted lagged non-NYC inflows to Montague & Trenton, and predicted lagged NJ demands
         if inflow_ensemble_indices is None:
@@ -2181,7 +2183,7 @@ class ModelBuilder:
                 }
             ### now get predicted nj demand
             for lag in range(1, 5):
-                if nyc_nj_demand_source != "custom":
+                if nj_demand_source != "custom":
                     pred_div_fname = pn.diversions.get_str(
                         "predicted_diversions_mgd.csv"
                     )
@@ -2192,7 +2194,7 @@ class ModelBuilder:
                     )
                     assert os.path.exists(
                         pred_div_fname
-                    ), f"Custom predicted diversion file {pred_div_fname} does not exist but is required when nyc_nj_demand_source is 'custom'."
+                    ), f"Custom predicted diversion file {pred_div_fname} does not exist but is required when the nj demand source is 'custom'."
 
                 label = f"demand_nj_lag{lag}_{self.options.flow_prediction_mode}"
                 model_dict["parameters"][f"predicted_demand_nj_lag{lag}"] = {
@@ -2227,15 +2229,14 @@ class ModelBuilder:
                 }
 
             ### now get predicted nj demand
-            # When demand is held constant across time (constant_max mode),
-            # the lagged forecast is that same scalar at every horizon.
-            # Using a `constant` parameter here avoids the need for the
-            # per-realization `predicted_diversions_mgd.hdf5` ensemble file
-            # and keeps the forecast consistent with the scalar `demand_nj`
-            # set in add_parameter_nyc_and_nj_demands (constant_max branch).
-            # For `historical` / `custom` modes the ensemble forecast still
-            # applies.
-            if nyc_nj_demand_source == "constant_max":
+            # When NJ demand is held constant across time (constant_max), the
+            # lagged forecast is that same scalar at every horizon. Using a
+            # `constant` parameter here avoids the need for the per-realization
+            # `predicted_diversions_mgd.hdf5` ensemble file and keeps the
+            # forecast consistent with the scalar `demand_nj` set in
+            # add_parameter_nyc_and_nj_demands (constant_max branch). For the
+            # `historical` / `custom` NJ sources the ensemble forecast applies.
+            if nj_demand_source == "constant_max":
                 for lag in range(1, 5):
                     model_dict["parameters"][f"predicted_demand_nj_lag{lag}"] = {
                         "type": "constant",
