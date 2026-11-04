@@ -9,9 +9,21 @@ Pepacton, Cannonsville, and Neversink reservoirs. For NJ, this covers diversions
 from the Delaware River via the Delaware-Raritan Canal.
 
 Technical Notes:
-- Uses linear regression models between streamflow and diversions, trained on 
+- Uses linear regression models between streamflow and diversions, trained on
   seasonal data (quarters: DJF, MAM, JJA, SON).
-- For each month in periods without diversion data, predicts a monthly diversion 
+- The NYC flow covariate is ONE quantity everywhere: the sum of the inflows at the
+  three NYC reservoir nodes (cannonsville, pepacton, neversink) of a Pywr-DRB flow
+  record (``nyc_inflow_covariate``). The regressions are trained on the
+  reconstruction ``NYC_INFLOW_RECONSTRUCTION`` (``pub_nhmv10_BC_withObsScaled``,
+  1945-01-01 to 2023-12-31, ``catchment_inflow_mgd.csv``) over the River Master
+  diversion record (Dec 1999 to Nov 2021); the default (historic) extrapolation
+  runs on that same reconstruction; custom and ensemble extrapolations sum the
+  same three nodes of the supplied record. At the three headwater reservoirs the
+  catchment inflow equals the gage flow, so ``catchment_inflow_mgd.{csv,hdf5}``
+  and ``gage_flow_mgd.csv`` give the identical covariate. The USGS gauge record
+  is read only by the NJ branch (Trenton gauge 01463500; the D&R Canal gauge the
+  NJ diversion is inferred from).
+- For each month in periods without diversion data, predicts a monthly diversion
   value based on streamflow.
 - Uses nearest neighbor matching to disaggregate and create daily diversion patterns from the 
   predicted monthly values.
@@ -39,6 +51,8 @@ Links:
 Change Log:
 TJA, 2025-05-07, Bug fixes to align with old methods + docstrings
 Modified, Aug 27 2025, Added support for custom flow datasets
+TJA, 2026-11-04, NYC covariate is the reconstruction's reservoir inflow for training
+    and the historic extrapolation (the USGS gauge sum is no longer read for NYC)
 """
 import io
 import os
@@ -55,20 +69,47 @@ import zlib
 from pywrdrb.utils.constants import cfs_to_mgd
 from pywrdrb.pre._mpi_utils import bcast_with_error, point_to_point_gather
 from pywrdrb.pre.datapreprocessor_ABC import DataPreprocessor
-from pywrdrb.pywr_drb_node_data import obs_site_matches, nyc_reservoirs
+from pywrdrb.pywr_drb_node_data import nyc_reservoirs
 from pywrdrb.utils.hdf5 import extract_realization_from_hdf5
 # Import pywrdrb_all_nodes for optimized HDF5 extraction
 from pywrdrb.pywr_drb_node_data import immediate_downstream_nodes_dict
 pywrdrb_all_nodes = list(immediate_downstream_nodes_dict.keys())
 
-# List of NYC inflow gages to aggregate for "NYC_inflow"
-nyc_inflow_gages = []
-for res in nyc_reservoirs:
-    nyc_inflow_gages.extend(obs_site_matches[res])
+#: Flow dataset whose NYC reservoir inflows are the covariate of the NYC
+#: diversion regressions: the training covariate over the River Master record
+#: and the covariate of the default (historic) extrapolation.
+NYC_INFLOW_RECONSTRUCTION = "pub_nhmv10_BC_withObsScaled"
+
+#: File of that dataset the covariate is summed from. At the three headwater
+#: reservoirs the catchment inflow equals the gage flow, so this is the same
+#: quantity the ensemble path sums from ``catchment_inflow_mgd.hdf5`` and the
+#: custom CSV path sums from ``gage_flow_mgd.csv``.
+NYC_INFLOW_RECONSTRUCTION_FILE = "catchment_inflow_mgd.csv"
+
+
+def nyc_inflow_covariate(flow):
+    """
+    The NYC flow covariate of the diversion regressions.
+
+    Parameters
+    ----------
+    flow : pd.DataFrame
+        Daily flows (MGD) with one column per Pywr-DRB node, including the
+        three NYC reservoir nodes ``cannonsville``, ``pepacton`` and ``neversink``.
+
+    Returns
+    -------
+    pd.Series
+        The daily sum of the three NYC reservoir inflows (MGD). A day with any
+        component missing is NaN rather than a partial sum.
+    """
+    return flow[nyc_reservoirs].sum(axis=1, min_count=len(nyc_reservoirs))
 
 
 __all__ = ["ExtrapolatedDiversionPreprocessor",
-           "ExtrapolatedDiversionEnsemblePreprocessor"]
+           "ExtrapolatedDiversionEnsemblePreprocessor",
+           "NYC_INFLOW_RECONSTRUCTION",
+           "nyc_inflow_covariate"]
 
 class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
     r"""
@@ -81,7 +122,7 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
     Methods
     -------
     load()
-        Load historical diversion and streamflow data from data/observations/_raw.
+        Load the observed diversions, the training flows and the extrapolation flows.
     get_quarter(m)
         Return the quarter (season) of the year for a given month.
     get_overlapping_timespan(df1, df2)
@@ -103,6 +144,9 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
         Flow type for custom data. If None, uses historical observations.
     quarters : tuple
         Seasons used for different regression models (DJF, MAM, JJA, SON).
+    demand_scale : float
+        Multiplicative scale applied to the extrapolated diversion series
+        (predictions and residual draws alike) before the monthly-mean cap.
     lrms : dict
         Dictionary of linear regression models for each season.
     lrrs : dict
@@ -112,9 +156,13 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
     flow : pd.DataFrame
         DataFrame containing the historical streamflow data.
     training_flow : pd.DataFrame
-        DataFrame containing streamflow data used for training (always historical).
+        Streamflow data used for training: the reconstruction's NYC reservoir
+        inflows (``NYC_INFLOW_RECONSTRUCTION``) for NYC, the USGS gauge record
+        for NJ.
     extrapolation_flow : pd.DataFrame
-        DataFrame containing streamflow data used for extrapolation (custom or historical).
+        Streamflow data used for extrapolation: the custom flow record when
+        ``flow_type`` is set, else the training record itself (the
+        reconstruction for NYC, the USGS record for NJ).
     df : pd.DataFrame
         DataFrame of daily states combining diversion and flow data.
     df_m : pd.DataFrame
@@ -144,7 +192,8 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
     def __init__(self,
                  loc,
                  flow_type=None,
-                 max_mean_demand=None):
+                 max_mean_demand=None,
+                 demand_scale=1.0):
         """
         Initialize the ExtrapolatedDiversionPreprocessor.
 
@@ -153,19 +202,30 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
         loc : str
             Location indicator, must be either "nyc" or "nj".
         flow_type : str, optional
-            Flow type for custom data. If None, uses historical observations.
-            When provided, uses gage_flow_mgd.csv from flows/{flow_type}/ folder.
+            Flow type for custom data. If None, the NYC extrapolation runs on
+            the reconstruction's reservoir inflows (``NYC_INFLOW_RECONSTRUCTION``)
+            and the NJ extrapolation on the USGS record. When provided, uses
+            gage_flow_mgd.csv from flows/{flow_type}/ folder (NYC: the sum of
+            the three reservoir nodes; NJ: the ``delTrenton`` column).
         max_mean_demand : float, optional
             Maximum allowable mean monthly demand (MGD). If None, uses defaults:
             - NYC: 800 MGD
             - NJ: 100 MGD
             After extrapolation, any month with mean demand exceeding this threshold
             will have its daily demands scaled uniformly to meet the constraint.
+        demand_scale : float, optional
+            Multiplicative scale applied to the whole regression-structured
+            extrapolated series (regression predictions and residual draws
+            alike, so the seasonal shape, the flow elasticity and the
+            coefficient of variation are preserved) before the monthly-mean
+            cap ``max_mean_demand`` is enforced. The cap is applied AFTER
+            scaling, never before. Default 1.0 (unscaled).
 
         Raises
         ------
         ValueError
-            If the location parameter is not "nyc" or "nj".
+            If the location parameter is not "nyc" or "nj", or if
+            ``demand_scale`` is not a finite positive number.
         """
         super().__init__()
 
@@ -173,6 +233,15 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
 
         self.loc = loc
         self.flow_type = flow_type
+
+        # Multiplicative demand scale, applied to the extrapolated series
+        # before the monthly-mean cap (scale, then cap).
+        demand_scale = float(demand_scale)
+        if not np.isfinite(demand_scale) or demand_scale <= 0.0:
+            raise ValueError(
+                f"demand_scale must be a finite positive number, got {demand_scale!r}."
+            )
+        self.demand_scale = demand_scale
 
         # Set maximum mean monthly demand constraint
         if max_mean_demand is None:
@@ -188,8 +257,8 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
         self.lrms = None  # Linear regression models
         self.lrrs = None  # Linear regression results
         self.diversion = None  # Historical diversion data
-        self.training_flow = None  # Streamflow data used for training (always historical)
-        self.extrapolation_flow = None  # Streamflow data used for extrapolation (custom or historical)
+        self.training_flow = None  # Training flows (NYC: the reconstruction; NJ: the USGS record)
+        self.extrapolation_flow = None  # Flows the regressions are applied to (custom, or the training record)
         self.df = None  # DataFrame of daily states
         self.df_m = None  # DataFrame of monthly mean states
         self.df_long = None  # Full time series data for extrapolation
@@ -202,35 +271,31 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
         self.input_dirs = {}
         self.output_dirs = {}
 
-        # Always use historical flow & diversions data for training
-        self.input_dirs["flow_training"] = self.pn.observations.get_str("_raw", "streamflow_daily_usgs_mgd.csv")
-
-        # diversion comes from DRBC data if NYC, else inferred from USGS data if NJ
+        # Training flows and observed diversions. NYC: the reconstruction's
+        # reservoir inflows (the covariate of every NYC extrapolation) and the
+        # River Master diversion spreadsheet. NJ: the USGS gauge record, which
+        # also carries the D&R Canal flow the NJ diversion is inferred from.
+        usgs_record = self.pn.observations.get_str("_raw", "streamflow_daily_usgs_mgd.csv")
         if self.loc == "nyc":
-            self.input_dirs["diversion"] = self.pn.observations.get_str("_raw", "Pep_Can_Nev_diversions_daily_2000-2021.xlsx")        
-        elif self.loc == "nj":  
-            # NJ diversions are assumed to be the USGS flow in the Delaware-Raritan Canal
-            # so the diversion input comes from the USGS flow data file
-            self.input_dirs["diversion"] = self.input_dirs["flow_training"]  
-        
-        
-        # Load either historic or custom flow data for extrapolation
+            self.input_dirs["flow_training"] = self.pn.flows.get_str(
+                NYC_INFLOW_RECONSTRUCTION, NYC_INFLOW_RECONSTRUCTION_FILE)
+            self.input_dirs["diversion"] = self.pn.observations.get_str(
+                "_raw", "Pep_Can_Nev_diversions_daily_2000-2021.xlsx")
+        else:
+            self.input_dirs["flow_training"] = usgs_record
+            self.input_dirs["diversion"] = usgs_record
+
+        # Flows the regressions are applied to: a custom flow record when
+        # flow_type is set, else the training record itself (the reconstruction
+        # for NYC, the USGS record for NJ).
         if flow_type is not None:
-
             self.input_dirs["flow_extrapolation"] = self.pn.sc.get(f"flows/{flow_type}") / "gage_flow_mgd.csv"
-
-            # Different diversion output files based on NYC or NJ location
             if self.loc == "nyc":
                 self.output_dirs["diversion"] = self.pn.sc.get(f"flows/{flow_type}") / "diversion_nyc_extrapolated_mgd.csv"
             else:
                 self.output_dirs["diversion"] = self.pn.sc.get(f"flows/{flow_type}") / "diversion_nj_extrapolated_mgd.csv"
-
-        # Historical flow data for extrapolation
         else:
-            print("Using historical flow data for extrapolation.")
-            
-            self.input_dirs["flow_extrapolation"] = self.pn.observations.get_str("_raw", "streamflow_daily_usgs_mgd.csv")
-
+            self.input_dirs["flow_extrapolation"] = self.input_dirs["flow_training"]
             if self.loc == "nyc":
                 self.output_dirs["diversion"] = self.pn.diversions.get_str("diversion_nyc_extrapolated_mgd.csv")
             else:
@@ -279,51 +344,64 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
             diversion.loc[diversion["D_R_Canal"] < 0, "D_R_Canal"] = 0.0
 
 
-        ### Load training flow data (always historical USGS data)
+        ### Load the training flows and derive the regression covariate
         fname_training = self.input_dirs["flow_training"]
-        training_flow = pd.read_csv(fname_training)
-        training_flow.index = pd.DatetimeIndex(training_flow["datetime"]).date
-        training_flow.index = pd.to_datetime(training_flow.index)
+        if self.loc == "nyc":
+            # The reconstruction: node-named columns, datetime index
+            training_flow = self._read_node_flows(fname_training)
+            training_flow["NYC_inflow"] = nyc_inflow_covariate(training_flow)
+        else:  # NJ: the USGS gauge record, gauge-id columns
+            training_flow = self._read_usgs_flows(fname_training)
+            training_flow["delTrenton"] = training_flow["01463500"]
         self.training_flow = training_flow
 
-        ## Calculate/preprocess columns needed for training
-
-        
-        if self.loc == "nyc":
-            training_flow["NYC_inflow"] = training_flow[nyc_inflow_gages].sum(axis=1)
-        else:  # NJ
-            training_flow["delTrenton"] = training_flow["01463500"]
-            
         return training_flow, diversion
 
+    @staticmethod
+    def _read_node_flows(fname):
+        """Read a Pywr-DRB flow CSV (node-named columns) with a DatetimeIndex."""
+        return pd.read_csv(fname, index_col=0, parse_dates=True)
+
+    @staticmethod
+    def _read_usgs_flows(fname):
+        """Read the USGS gauge record (gauge-id columns) with a DatetimeIndex."""
+        flow = pd.read_csv(fname)
+        flow.index = pd.to_datetime(pd.DatetimeIndex(flow["datetime"]).date)
+        return flow
+
     def load_extrapolation_data(self):
+        """
+        Load the flows the regressions are applied to and derive the covariate.
+
+        NYC: ``NYC_inflow`` is :func:`nyc_inflow_covariate` of the record, the
+        custom ``flows/{flow_type}/gage_flow_mgd.csv`` when ``flow_type`` is set
+        and the training reconstruction otherwise, so training and extrapolation
+        sum the identical quantity. NJ: the ``delTrenton`` column of a custom
+        record, or the Trenton gauge (01463500) of the USGS record.
+
+        Returns
+        -------
+        pd.DataFrame
+            Daily flows with the covariate column added.
+
+        Raises
+        ------
+        ValueError
+            If a custom record lacks the ``delTrenton`` column needed for NJ.
+        """
         fname_extrapolation = self.input_dirs["flow_extrapolation"]
-        
-        ## For custom flow data, columns must be node names
-        if self.flow_type is not None:
-            # Load custom flow data
-            extrapolation_flow = pd.read_csv(fname_extrapolation, index_col=0, parse_dates=True)
-            
-            # Calculate NYC_inflow from reservoir components if using custom data
+        if self.flow_type is not None or self.loc == "nyc":
+            # A Pywr-DRB flow CSV: node-named columns
+            extrapolation_flow = self._read_node_flows(fname_extrapolation)
             if self.loc == "nyc":
-                extrapolation_flow["NYC_inflow"] = extrapolation_flow[nyc_reservoirs].sum(axis=1)
-            
-            # Ensure delTrenton column exists (required for NJ)
-            if self.loc == "nj" and "delTrenton" not in extrapolation_flow.columns:
-                raise ValueError(f"Custom flow data must contain 'delTrenton' column for NJ diversions.")
-        
-        ## For default, historic data, columns will be gauge ID numbers
+                extrapolation_flow["NYC_inflow"] = nyc_inflow_covariate(extrapolation_flow)
+            elif "delTrenton" not in extrapolation_flow.columns:
+                raise ValueError("Custom flow data must contain 'delTrenton' column for NJ diversions.")
         else:
-            # Use historical flow data (original behavior)
+            # NJ on the USGS gauge record: gauge-id columns
             extrapolation_flow = pd.read_csv(fname_extrapolation)
             extrapolation_flow.index = pd.to_datetime(extrapolation_flow["datetime"])
-
-            # Calculate total NYC inflow
-            if self.loc == 'nyc':
-                extrapolation_flow["NYC_inflow"] = extrapolation_flow[nyc_inflow_gages].sum(axis=1)
-            else:  # NJ
-                extrapolation_flow["delTrenton"] = extrapolation_flow["01463500"]
-
+            extrapolation_flow["delTrenton"] = extrapolation_flow["01463500"]
         return extrapolation_flow
 
     def load(self):
@@ -334,7 +412,9 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
         - For NYC: loads diversion data from a spreadsheet containing daily diversions 
           from Pepacton, Cannonsville, and Neversink reservoirs.
         - For NJ: extracts Delaware-Raritan Canal flow data from the USGS streamflow data.
-        - For both: loads streamflow data for training (always historical) and extrapolation (custom or historical).
+        - For both: loads the training flows (NYC: the reconstruction's reservoir
+          inflows; NJ: the USGS record) and the extrapolation flows (the custom
+          record, or the training record itself).
         
         Returns
         -------
@@ -650,11 +730,15 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
         3. Create monthly mean dataframe
         4. Train seasonal regression models between flow and diversion using training data
         5. Predict monthly diversions for the full extrapolation time period
-        6. Use nearest neighbor matching to create daily patterns from 
+        6. Use nearest neighbor matching to create daily patterns from
            monthly predictions
         7. Combine historical and extrapolated diversions into a single dataset
-        8. Format and store the results
-           
+        8. Multiply the diversion columns by ``demand_scale`` (the whole
+           regression-structured series, predictions and residual draws alike)
+        9. Enforce the monthly-mean cap ``max_mean_demand`` on the SCALED
+           series (scale, then cap; never cap first and scale second)
+        10. Format and store the results
+
         The processed data is stored in the self.processed_data dictionary.
         """
         # Load data if not already loaded
@@ -889,7 +973,19 @@ class ExtrapolatedDiversionPreprocessor(DataPreprocessor):
         )
         self.processed_data = self.processed_data.loc[keep_dates]
 
-        # Enforce maximum mean monthly demand constraint
+        # Apply the multiplicative demand scale to the whole regression-
+        # structured series BEFORE the cap, so the cap acts on the scaled
+        # series (scale, then cap).
+        if self.loc == "nyc":
+            scale_columns = ["pepacton", "cannonsville", "neversink", "aggregate"]
+        else:  # NJ
+            scale_columns = ["D_R_Canal"]
+        self.processed_data = self.processed_data.copy()
+        self.processed_data[scale_columns] = (
+            self.processed_data[scale_columns].astype(float) * self.demand_scale
+        )
+
+        # Enforce maximum mean monthly demand constraint (on the scaled series)
         if getattr(self, "rank", 0) == 0:
             print(f"\nEnforcing maximum mean monthly demand constraint...")
         self.processed_data = self.enforce_max_mean_demand(self.processed_data)
@@ -1124,14 +1220,27 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
     """
     Class for generating an ensemble of extrapolated diversion datasets.
     
-    This class extends ExtrapolatedDiversionPreprocessor to create multiple 
-    realizations of extrapolated diversion data, allowing for ensembles with 
-    unique diversion dynamics for each realization.
+    This class extends ExtrapolatedDiversionPreprocessor to create multiple
+    realizations of extrapolated diversion data, allowing for ensembles with
+    unique diversion dynamics for each realization. The NYC covariate of a
+    realization is :func:`nyc_inflow_covariate` of its inflows, the same
+    three-node sum the regressions were trained on.
 
     The regression residual draws of each realization are seeded from
     ``(seed, flow_type, realization_id)`` (``_realization_seed``), so a
     realization's demand series is reproducible and independent of the MPI
     rank count and of the order in which realizations are processed.
+
+    An optional per-realization multiplicative demand scale (``demand_scales``)
+    is applied to each realization's whole regression-structured series before
+    its monthly-mean cap (scale, then cap); the applied scale is recorded as a
+    ``demand_scale`` dataset in the realization's HDF5 group by ``save()``.
+
+    Every realization's date axis must lie entirely OUTSIDE the observed
+    diversion window (``self.diversion.index``; Dec 1999 to Nov 2021 for NYC):
+    the base-class ``process()`` pastes the observed diversions over any date
+    inside that window and extrapolates only outside it, so ``process()``
+    raises rather than let a realization silently inherit observed demand.
     """
     def __init__(self,
                  loc,
@@ -1141,7 +1250,8 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
                  use_mpi=True,
                  comm=None,
                  max_mean_demand=None,
-                 seed=1):
+                 seed=1,
+                 demand_scales=None):
         """
         Initialize the ExtrapolatedDiversionEnsemblePreprocessor.
 
@@ -1152,7 +1262,9 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
         flow_type : str
             Flow type for custom data. Must be provided.
         ensemble_hdf5_file : str
-            Path to the HDF5 file containing ensemble gage_flow_mgd data.
+            Path to the node-first inflow HDF5 of the ensemble
+            (``catchment_inflow_mgd.hdf5``; at the three NYC reservoir nodes the
+            catchment inflow equals the gage flow).
         use_mpi : bool, optional
             Whether to use MPI for parallel processing (default: True).
         comm : MPI communicator, optional
@@ -1165,6 +1277,17 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
             realization reseeds NumPy's global RNG from
             ``SeedSequence([seed, crc32(flow_type), realization_id])`` before
             its extrapolation.
+        demand_scales : dict[str, float], optional
+            Per-realization multiplicative demand scale keyed by realization
+            id (string keys, as the class stores ids). Applied to that
+            realization's whole regression-structured series before its
+            monthly-mean cap (scale, then cap). Realizations absent from the
+            dict run unscaled (1.0). None (default) scales nothing.
+
+        Raises
+        ------
+        ValueError
+            If any demand scale is not a finite positive number.
         """
         super().__init__(loc=loc,
                          flow_type=flow_type,
@@ -1173,6 +1296,17 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
         self.ensemble_hdf5_file = ensemble_hdf5_file
         self.realization_ids = realization_ids
         self.seed = int(seed)
+
+        if demand_scales is None:
+            self.demand_scales = None
+        else:
+            self.demand_scales = {str(k): float(v) for k, v in demand_scales.items()}
+            bad = {k: v for k, v in self.demand_scales.items()
+                   if not np.isfinite(v) or v <= 0.0}
+            if bad:
+                raise ValueError(
+                    f"demand_scales must be finite positive numbers; got {bad}."
+                )
 
         assert loc in ["nyc", "nj"], f"Invalid location specified. Expected 'nyc' or 'nj'. Got {loc}"
         self.loc = loc
@@ -1225,6 +1359,63 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
             [self.seed, zlib.crc32(str(self.flow_type).encode("utf-8")), rid]
         )
         return int(ss.generate_state(1, dtype=np.uint32)[0])
+
+    def _demand_scale_for(self, realization_id):
+        """
+        The multiplicative demand scale applied to one realization.
+
+        Parameters
+        ----------
+        realization_id : str or int
+            The realization.
+
+        Returns
+        -------
+        float
+            ``demand_scales[str(realization_id)]`` when set, else 1.0.
+        """
+        if not self.demand_scales:
+            return 1.0
+        return float(self.demand_scales.get(str(realization_id), 1.0))
+
+    def _assert_no_observed_overlap(self, realization_id, dates):
+        """
+        Raise if a realization's date axis intersects the observed diversion window.
+
+        The base-class ``process()`` pastes the observed diversions
+        (``self.diversion.index``) over any realization date inside the
+        observed window and extrapolates only outside it, so a realization
+        overlapping that window would silently carry observed rather than
+        extrapolated (and scaled) demand.
+
+        Parameters
+        ----------
+        realization_id : str or int
+            The realization being processed (named in the error).
+        dates : pd.DatetimeIndex
+            The realization's date axis.
+
+        Raises
+        ------
+        ValueError
+            If ``dates`` intersects ``[diversion.index.min(), diversion.index.max()]``.
+        """
+        if self.diversion is None or len(self.diversion.index) == 0:
+            return
+        obs_lo, obs_hi = self.diversion.index.min(), self.diversion.index.max()
+        dates = pd.DatetimeIndex(dates)
+        overlap = dates[(dates >= obs_lo) & (dates <= obs_hi)]
+        if len(overlap):
+            raise ValueError(
+                f"Realization {str(realization_id)!r}: its date axis "
+                f"({dates.min().date()} to {dates.max().date()}) intersects the "
+                f"observed {self.loc.upper()} diversion window "
+                f"({obs_lo.date()} to {obs_hi.date()}) on "
+                f"{overlap.min().date()} to {overlap.max().date()}. The "
+                f"extrapolation pastes observed diversions over those dates, so "
+                f"the realization would inherit observed rather than extrapolated "
+                f"demand. Use a date axis entirely outside the observed window."
+            )
 
     def _extract_realization_from_open_file(self, hdf5_file, realization_id):
         """
@@ -1361,13 +1552,23 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
             # Use pre-loaded realization data (read by rank 0 and broadcast in load())
             extrapolation_flow_i = self.realization_data[str(realization_id)]
 
-            # Need to add NYC_inflow columns if not present
+            # The NYC covariate of this realization: the same three-node sum
+            # the regressions were trained on.
             if self.loc == "nyc" and "NYC_inflow" not in extrapolation_flow_i.columns:
-                extrapolation_flow_i["NYC_inflow"] = extrapolation_flow_i[nyc_reservoirs].sum(axis=1)
+                extrapolation_flow_i["NYC_inflow"] = nyc_inflow_covariate(extrapolation_flow_i)
 
             # Ensure delTrenton column exists (required for NJ)
             if self.loc == "nj" and "delTrenton" not in extrapolation_flow_i.columns:
                 raise ValueError(f"Custom flow data must contain 'delTrenton' column for NJ diversions.")
+
+            # The base-class process() pastes the OBSERVED diversions over any
+            # realization date inside the observed window and extrapolates only
+            # outside it. A synthetic realization must never inherit observed
+            # demand, so an overlapping date axis is a hard error.
+            self._assert_no_observed_overlap(realization_id, extrapolation_flow_i.index)
+
+            # Per-realization demand scale (scale, then cap in super().process()).
+            self.demand_scale = self._demand_scale_for(realization_id)
 
             # Deterministic per-realization residual draws: independent of the
             # rank count and of the order realizations are processed in.
@@ -1429,6 +1630,14 @@ class ExtrapolatedDiversionEnsemblePreprocessor(ExtrapolatedDiversionPreprocesso
                     for col in predictions_df.columns:
                         if col != 'datetime':
                             realization_group.create_dataset(col, data=predictions_df[col].values)
+
+                    # Record the demand scale applied to this realization
+                    # (a scalar provenance dataset, deliberately NOT listed in
+                    # column_labels, which readers iterate as data columns).
+                    realization_group.create_dataset(
+                        'demand_scale',
+                        data=float(self._demand_scale_for(realization_id)),
+                    )
 
             print(f"Saved ensemble diversions to {fname}")
 

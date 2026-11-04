@@ -1614,7 +1614,9 @@ class ModelBuilder:
             source = self._demand_source(loc)
 
             if source == "historical":
-                # Internal historical extrapolated deliveries based on USGS flows
+                # pywrdrb's shipped extrapolated deliveries (NYC: regressions on
+                # the inflow reconstruction's reservoir inflows; NJ: on the USGS
+                # Trenton gauge), see pre/extrapolate_nyc_nj_diversions.py
                 param = {
                     "type": "dataframe",
                     "url": pn.diversions.get_str(spec["file"]),
