@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
-    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
@@ -55,7 +55,7 @@
     <script>let toggleOpenOnPrint = 'true';</script>
     <script src="_static/togglebutton.js?v=b8b12719"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-    <script src="_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
     <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
@@ -530,7 +530,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#updated-ml-temperature-and-salinity-modeling-capabilities">Updated ML temperature and salinity modeling capabilities</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">New Functionality</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#use-custom-diversion-data">Use custom diversion data</a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#extrapolateddiversionpreprocessor-to-generate-for-custom-diversion-data"><code class="docutils literal notranslate"><span class="pre">ExtrapolatedDiversionPreprocessor</span></code> to generate for custom diversion data</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#extrapolateddiversionpreprocessor-to-generate-custom-diversion-data"><code class="docutils literal notranslate"><span class="pre">ExtrapolatedDiversionPreprocessor</span></code> to generate custom diversion data</a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#predicteddiversionensemblepreprocessor-to-support-custom-inflow-ensemble-simulation"><code class="docutils literal notranslate"><span class="pre">PredictedDiversionEnsemblePreprocessor</span></code> to support custom inflow ensemble simulation</a></li>
@@ -623,13 +623,13 @@
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pywrdrb</span>
 
 <span class="n">mb</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">ModelBuilder</span><span class="p">(</span>
-    <span class="n">start_date</span><span class="o">=</span><span class="s2">&quot;1983-10-01&quot;</span><span class="p">,</span>
-    <span class="n">end_date</span><span class="o">=</span><span class="s2">&quot;1985-12-31&quot;</span><span class="p">,</span>
-    <span class="n">inflow_type</span><span class="o">=</span><span class="s2">&quot;nhmv10_withObsScaled&quot;</span><span class="p">,</span>
-    <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;flow_prediction_mode&quot;</span><span class="p">:</span> <span class="s2">&quot;perfect_foresight&quot;</span><span class="p">},</span>
+    <span class="n">start_date</span><span class="o">=</span><span class="s2">"1983-10-01"</span><span class="p">,</span>
+    <span class="n">end_date</span><span class="o">=</span><span class="s2">"1985-12-31"</span><span class="p">,</span>
+    <span class="n">inflow_type</span><span class="o">=</span><span class="s2">"nhmv10_withObsScaled"</span><span class="p">,</span>
+    <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"flow_prediction_mode"</span><span class="p">:</span> <span class="s2">"perfect_foresight"</span><span class="p">},</span>
 <span class="p">)</span>
 <span class="n">mb</span><span class="o">.</span><span class="n">make_model</span><span class="p">()</span>
-<span class="n">mb</span><span class="o">.</span><span class="n">write_model</span><span class="p">(</span><span class="s2">&quot;./model_perfect_foresight.json&quot;</span><span class="p">)</span>
+<span class="n">mb</span><span class="o">.</span><span class="n">write_model</span><span class="p">(</span><span class="s2">"./model_perfect_foresight.json"</span><span class="p">)</span>
 </pre></div>
 </div>
 <section id="regenerated-predicted-inflows-mgd-csv-and-predicted-diversions-mgd-csv">
@@ -654,10 +654,10 @@
 <h3>3. Use custom STARFIT parameters<a class="headerlink" href="#use-custom-starfit-parameters" title="Link to this heading">#</a></h3>
 <p>In prior versions, the STARFIT reservoir rule parameters were always loaded from the <code class="docutils literal notranslate"><span class="pre">istarf_conus.csv</span></code> file included in the package. The new <code class="docutils literal notranslate"><span class="pre">starfit_params_filename</span></code> option in the <code class="docutils literal notranslate"><span class="pre">ModelBuilder</span></code> options allows the user to provide an alternative STARFIT parameter CSV. The file must follow the same format as <code class="docutils literal notranslate"><span class="pre">istarf_conus.csv</span></code> and contain rows for all Pywr-DRB reservoirs. The custom parameters are used for both the reservoir capacities and the STARFIT release rules.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">mb</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">ModelBuilder</span><span class="p">(</span>
-    <span class="n">start_date</span><span class="o">=</span><span class="s2">&quot;1983-10-01&quot;</span><span class="p">,</span>
-    <span class="n">end_date</span><span class="o">=</span><span class="s2">&quot;1985-12-31&quot;</span><span class="p">,</span>
-    <span class="n">inflow_type</span><span class="o">=</span><span class="s2">&quot;nhmv10_withObsScaled&quot;</span><span class="p">,</span>
-    <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;starfit_params_filename&quot;</span><span class="p">:</span> <span class="s2">&quot;./my_starfit_params.csv&quot;</span><span class="p">},</span>
+    <span class="n">start_date</span><span class="o">=</span><span class="s2">"1983-10-01"</span><span class="p">,</span>
+    <span class="n">end_date</span><span class="o">=</span><span class="s2">"1985-12-31"</span><span class="p">,</span>
+    <span class="n">inflow_type</span><span class="o">=</span><span class="s2">"nhmv10_withObsScaled"</span><span class="p">,</span>
+    <span class="n">options</span><span class="o">=</span><span class="p">{</span><span class="s2">"starfit_params_filename"</span><span class="p">:</span> <span class="s2">"./my_starfit_params.csv"</span><span class="p">},</span>
 <span class="p">)</span>
 </pre></div>
 </div>
@@ -719,17 +719,17 @@
 <section id="fixed-bug-in-predictedinflowpreprocessor">
 <h3>1. Fixed bug in <code class="docutils literal notranslate"><span class="pre">PredictedInflowPreprocessor</span></code><a class="headerlink" href="#fixed-bug-in-predictedinflowpreprocessor" title="Link to this heading">#</a></h3>
 <p>Starting in Pywr-DRB v2.0.0, we include the <code class="docutils literal notranslate"><span class="pre">pywrdrb.pre.PredictedInflowPreprocessor()</span></code> class. This is designed to flexibly support inflow prediction for any custom dataset.</p>
-<p>This class contained a bug which was previously resulting in predicted flows being much less than the actual modeled flows at Trenton.  As a result, the model was over-compensating and Blue Marsh and Beltzville reservoirs were releasing un-necessary water toward Trenton.</p>
+<p>This class contained a bug which was previously resulting in predicted flows being much less than the actual modeled flows at Trenton.  As a result, the model was over-compensating and Blue Marsh and Beltzville reservoirs were releasing unnecessary water toward Trenton.</p>
 <p>This bug has been fixed in the latest version.</p>
 <section id="fixed-predicted-inflows-mgd-csv-for-certain-pre-packaged-datasets">
 <h4>1.1 Fixed <code class="docutils literal notranslate"><span class="pre">predicted_inflows_mgd.csv</span></code> for certain pre-packaged datasets<a class="headerlink" href="#fixed-predicted-inflows-mgd-csv-for-certain-pre-packaged-datasets" title="Link to this heading">#</a></h4>
-<p>Due to the bug described above, a few of the pre-packaged datasets which were new to version 2.0.0 included faulty input data for the <code class="docutils literal notranslate"><span class="pre">predicted_inflow_mgd.csv</span></code>.</p>
+<p>Due to the bug described above, a few of the pre-packaged datasets which were new to version 2.0.0 included faulty input data for the <code class="docutils literal notranslate"><span class="pre">predicted_inflows_mgd.csv</span></code>.</p>
 <p>This bug affected the following datasets:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pub_nhmv10_BC_withObsScaled</span></code> (with package installation)</p></li>
 <li><p>All <code class="docutils literal notranslate"><span class="pre">wrf*</span></code> datasets (with package installation)</p></li>
 </ul>
-<p>The <code class="docutils literal notranslate"><span class="pre">predicted_inflow_mgd.csv</span></code> for each of these datasets has been re-generated using the revised <code class="docutils literal notranslate"><span class="pre">PredictedInflowPreprocessor</span></code>, and the correct values are now included in the package installation.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">predicted_inflows_mgd.csv</span></code> for each of these datasets has been re-generated using the revised <code class="docutils literal notranslate"><span class="pre">PredictedInflowPreprocessor</span></code>, and the correct values are now included in the package installation.</p>
 </section>
 </section>
 <section id="fixed-lower-basin-release-accounting-for-trenton-flow-target">
@@ -760,15 +760,15 @@
 <p>In prior versions of the model, there was only a single historical diversion dataset available. This restricted simulation to the historic period, since future diversions were not available. Additionally, the user could not use any alternative diversion other than the single historic data.</p>
 <p>In the new version, we allow for custom diversions when running custom inflow scenarios.</p>
 <p>The custom diversions can either be manually generated or generated using the preprocessor described below.</p>
-<section id="extrapolateddiversionpreprocessor-to-generate-for-custom-diversion-data">
-<h4><code class="docutils literal notranslate"><span class="pre">ExtrapolatedDiversionPreprocessor</span></code> to generate for custom diversion data<a class="headerlink" href="#extrapolateddiversionpreprocessor-to-generate-for-custom-diversion-data" title="Link to this heading">#</a></h4>
+<section id="extrapolateddiversionpreprocessor-to-generate-custom-diversion-data">
+<h4><code class="docutils literal notranslate"><span class="pre">ExtrapolatedDiversionPreprocessor</span></code> to generate custom diversion data<a class="headerlink" href="#extrapolateddiversionpreprocessor-to-generate-custom-diversion-data" title="Link to this heading">#</a></h4>
 <p>A new tutorial notebook demonstrating this functionality will be available soon.</p>
-<p>In the ModelBuilder options, there is a new option <code class="docutils literal notranslate"><span class="pre">nyc_nj_demand_data</span></code> which can take values [‘historic’, ‘custom’, ‘constant’].  When</p>
+<p>In the ModelBuilder options, there is a new option <code class="docutils literal notranslate"><span class="pre">nyc_nj_demand_source</span></code> which can take the values <code class="docutils literal notranslate"><span class="pre">&quot;historical&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;custom&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;constant_max&quot;</span></code>.</p>
 </section>
 </section>
 <section id="predicteddiversionensemblepreprocessor-to-support-custom-inflow-ensemble-simulation">
 <h3><code class="docutils literal notranslate"><span class="pre">PredictedDiversionEnsemblePreprocessor</span></code> to support custom inflow ensemble simulation<a class="headerlink" href="#predicteddiversionensemblepreprocessor-to-support-custom-inflow-ensemble-simulation" title="Link to this heading">#</a></h3>
-<p>The <code class="docutils literal notranslate"><span class="pre">PredictedDiversionPreprocessor</span></code> is needed when running custom inflow scenarios.  However, prior versions only supporting single-scenario datasets.  This prevented the use of custom inflow <em>ensemble</em> data from being used.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">PredictedDiversionPreprocessor</span></code> is needed when running custom inflow scenarios.  However, prior versions only supported single-scenario datasets.  This prevented the use of custom inflow <em>ensemble</em> data from being used.</p>
 <p>The new <code class="docutils literal notranslate"><span class="pre">PredictedDiversionEnsemblePreprocessor</span></code> allows for ensembles of custom inflow to be run using Pywr-DRB.</p>
 </section>
 </section>
@@ -795,21 +795,21 @@
 <section id="pywrdrb-data-updates">
 <h3><code class="docutils literal notranslate"><span class="pre">pywrdrb.Data()</span></code> Updates<a class="headerlink" href="#pywrdrb-data-updates" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Modified the <code class="docutils literal notranslate"><span class="pre">AbstractDataLoader</span></code> class to support ensemble flow files in `AbstractDataLoader.get_base_results()</p>
+<li><p>Modified the <code class="docutils literal notranslate"><span class="pre">AbstractDataLoader</span></code> class to support ensemble flow files in <code class="docutils literal notranslate"><span class="pre">AbstractDataLoader.get_base_results()</span></code></p>
 <ul>
 <li><p>Previously, this only supported loading data from <code class="docutils literal notranslate"><span class="pre">gage_flow_mgd.csv</span></code> files</p></li>
 <li><p>Now, it supports ensemble files (<code class="docutils literal notranslate"><span class="pre">gage_flow_mgd.hdf5</span></code>) for a list of <code class="docutils literal notranslate"><span class="pre">realization_ids</span></code></p></li>
 </ul>
 </li>
-<li><p>Moved the <code class="docutils literal notranslate"><span class="pre">flowtye_opts</span></code> list creation into the <code class="docutils literal notranslate"><span class="pre">__init__()</span></code> of the <code class="docutils literal notranslate"><span class="pre">HydrologicModelFlow()</span></code> class.  This is necessary to allow for custom inflow types to be recognized as a valid flowtype option when using:</p>
+<li><p>Moved the <code class="docutils literal notranslate"><span class="pre">flowtype_opts</span></code> list creation into the <code class="docutils literal notranslate"><span class="pre">__init__()</span></code> of the <code class="docutils literal notranslate"><span class="pre">HydrologicModelFlow()</span></code> class.  This is necessary to allow for custom inflow types to be recognized as a valid flowtype option when using:</p>
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">pywrdrb.Data().load_hydrologic_model_flow()</span></code></p></li>
-<li><p>User’s are still required to register the custom flowtype using the <code class="docutils literal notranslate"><span class="pre">pathnavigator</span></code> as demonstrated in <a class="reference external" href="https://pywr-drb.github.io/Pywr-DRB/examples/Tutorial%2004%20Using%20Customized%20Data%20To%20Run%20Model.html">Tutorial 04 - Using Customized Data to Run Pywr-DRB</a></p></li>
+<li><p>Users are still required to register the custom flowtype using the <code class="docutils literal notranslate"><span class="pre">pathnavigator</span></code> as demonstrated in <a class="reference external" href="https://pywr-drb.github.io/Pywr-DRB/examples/Tutorial%2004%20Using%20Customized%20Data%20To%20Run%20Model.html">Tutorial 04 - Using Customized Data to Run Pywr-DRB</a></p></li>
 </ul>
 </li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> to the <code class="docutils literal notranslate"><span class="pre">hydrologic_model_results_set_opts</span></code></p>
 <ul>
-<li><p>This allows uses to load flows from all nodes (instead of just major_nodes) when running <code class="docutils literal notranslate"><span class="pre">pywrdrb.Data().load_hydrologic_model_flow()</span></code></p></li>
+<li><p>This allows users to load flows from all nodes (instead of just major_nodes) when running <code class="docutils literal notranslate"><span class="pre">pywrdrb.Data().load_hydrologic_model_flow()</span></code></p></li>
 </ul>
 </li>
 <li><p>Modified the <code class="docutils literal notranslate"><span class="pre">pywrdrb.Data().export()</span></code> and <code class="docutils literal notranslate"><span class="pre">pywrdrb.Data().load_from_export()</span></code> to support custom data.</p>
@@ -830,10 +830,10 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">pywrdrb</span>
 <span class="n">data</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">Data</span><span class="p">()</span>
 <span class="n">data</span><span class="o">.</span><span class="n">load_output</span><span class="p">(</span>
-    <span class="n">results_sets</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;major_flow&#39;</span><span class="p">],</span>
-    <span class="n">output_filenames</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;./pywrdrb_output.hdf5&#39;</span><span class="p">]</span>
+    <span class="n">results_sets</span><span class="o">=</span><span class="p">[</span><span class="s1">'major_flow'</span><span class="p">],</span>
+    <span class="n">output_filenames</span><span class="o">=</span><span class="p">[</span><span class="s1">'./pywrdrb_output.hdf5'</span><span class="p">]</span>
 <span class="p">)</span>
-<span class="n">df_flow</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">major_flow</span><span class="p">[</span><span class="s2">&quot;pywrdrb_output&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">df_flow</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">major_flow</span><span class="p">[</span><span class="s2">"pywrdrb_output"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
 </pre></div>
 </div>
 <p>We can calculate new data using the loaded output data. In this example below, I’ll do a simple 7-day mean flow calculation.</p>
@@ -847,43 +847,43 @@
 <span class="c1"># Store the new df in the data object</span>
 <span class="c1"># Important: Format of dictionaries must match</span>
 <span class="n">data</span><span class="o">.</span><span class="n">rolling_mean_major_flow</span> <span class="o">=</span> <span class="p">{}</span>
-<span class="n">data</span><span class="o">.</span><span class="n">rolling_mean_major_flow</span><span class="p">[</span><span class="s2">&quot;pywrdrb_output&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-<span class="n">data</span><span class="o">.</span><span class="n">rolling_mean_major_flow</span><span class="p">[</span><span class="s2">&quot;pywrdrb_output&quot;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">df_flow_rolling</span>
+<span class="n">data</span><span class="o">.</span><span class="n">rolling_mean_major_flow</span><span class="p">[</span><span class="s2">"pywrdrb_output"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="n">data</span><span class="o">.</span><span class="n">rolling_mean_major_flow</span><span class="p">[</span><span class="s2">"pywrdrb_output"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">df_flow_rolling</span>
 
 <span class="c1"># Save the full data object as an export</span>
 <span class="c1"># This will include all metrics, including the added rolling mean flow</span>
-<span class="n">data</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">&quot;./pywrdrb_output_with_postprocessing.hdf5&quot;</span><span class="p">)</span>
+<span class="n">data</span><span class="o">.</span><span class="n">export</span><span class="p">(</span><span class="s2">"./pywrdrb_output_with_postprocessing.hdf5"</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Then, later we can re-load the modified data object using:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">data</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">Data</span><span class="p">()</span>
-<span class="n">data</span><span class="o">.</span><span class="n">load_from_export</span><span class="p">(</span><span class="s2">&quot;./pywrdrb_output_with_postprocessing.hdf5&quot;</span><span class="p">)</span>
+<span class="n">data</span><span class="o">.</span><span class="n">load_from_export</span><span class="p">(</span><span class="s2">"./pywrdrb_output_with_postprocessing.hdf5"</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
 <section id="example-loading-custom-hydrologic-data-using-pywrdrb-data">
 <h2>Example: Loading custom hydrologic data using <code class="docutils literal notranslate"><span class="pre">pywrdrb.Data()</span></code><a class="headerlink" href="#example-loading-custom-hydrologic-data-using-pywrdrb-data" title="Link to this heading">#</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">load_hydrologic_model_flow()</span></code> function is designed to load <code class="docutils literal notranslate"><span class="pre">&lt;flowtype&gt;/gage_flow_mgd.csv</span></code> files.  Thus, the resulting data is reflective of the full natural flow as modeled by the model/dataset being loaded. This flow is <em>not</em> routed through Pywr-DRB.</p>
-<p>Previously, this funciton was unable to be used for custom <code class="docutils literal notranslate"><span class="pre">flowtypes</span></code> arguments, and was only able to load the datasets that came pre-packaged with <code class="docutils literal notranslate"><span class="pre">pywrdrb</span></code> installation.</p>
+<p>Previously, this function was unable to be used for custom <code class="docutils literal notranslate"><span class="pre">flowtypes</span></code> arguments, and was only able to load the datasets that came pre-packaged with <code class="docutils literal notranslate"><span class="pre">pywrdrb</span></code> installation.</p>
 <p>The 2.0.1 patch fixes this, as shown below.</p>
-<p>Importantly, this assumes that the custom data <code class="docutils literal notranslate"><span class="pre">csv</span></code> file has the same formatting as the existing pywrdrb datasets (node names as column names and datetime index) which is generally a pre-requisit for using custom data in the pywrdrb modeling workflow.</p>
+<p>Importantly, this assumes that the custom data <code class="docutils literal notranslate"><span class="pre">csv</span></code> file has the same formatting as the existing pywrdrb datasets (node names as column names and datetime index) which is generally a prerequisite for using custom data in the pywrdrb modeling workflow.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Register custom dataset with pathnavigator</span>
 <span class="n">pn_config</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">get_pn_config</span><span class="p">()</span>
-<span class="n">pn_config</span><span class="p">[</span><span class="s2">&quot;flows/custom_data&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;custom_data&quot;</span>
+<span class="n">pn_config</span><span class="p">[</span><span class="s2">"flows/custom_data"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"custom_data"</span>
 <span class="n">pywrdrb</span><span class="o">.</span><span class="n">load_pn_config</span><span class="p">(</span><span class="n">pn_config</span><span class="p">)</span>
 
 <span class="c1"># List of result types to load</span>
 <span class="c1"># these include all valid options given the input data</span>
-<span class="n">results_sets</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;all&#39;</span><span class="p">,</span> <span class="s1">&#39;major_flow&#39;</span><span class="p">,</span> <span class="s1">&#39;reservoir_downstream_gage&#39;</span><span class="p">]</span>
+<span class="n">results_sets</span><span class="o">=</span><span class="p">[</span><span class="s1">'all'</span><span class="p">,</span> <span class="s1">'major_flow'</span><span class="p">,</span> <span class="s1">'reservoir_downstream_gage'</span><span class="p">]</span>
 
 <span class="n">data</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">Data</span><span class="p">()</span>
 
-<span class="c1"># Previously, using flowtypes=[&#39;custom_data&#39;] would give error</span>
-<span class="n">data</span><span class="o">.</span><span class="n">load_hydrologic_model_flow</span><span class="p">(</span><span class="n">flowtypes</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;custom_data&quot;</span><span class="p">],</span>
+<span class="c1"># Previously, using flowtypes=['custom_data'] would give error</span>
+<span class="n">data</span><span class="o">.</span><span class="n">load_hydrologic_model_flow</span><span class="p">(</span><span class="n">flowtypes</span><span class="o">=</span><span class="p">[</span><span class="s2">"custom_data"</span><span class="p">],</span>
                                 <span class="n">results_sets</span><span class="o">=</span><span class="n">results_sets</span><span class="p">)</span>
 
-<span class="c1"># The &quot;all&quot; results set is new, and returns gage_flow (full natural) at all nodes</span>
-<span class="n">data</span><span class="o">.</span><span class="n">all</span><span class="p">[</span><span class="s1">&#39;custom_data&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
+<span class="c1"># The "all" results set is new, and returns gage_flow (full natural) at all nodes</span>
+<span class="n">data</span><span class="o">.</span><span class="n">all</span><span class="p">[</span><span class="s1">'custom_data'</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">head</span><span class="p">()</span>
 </pre></div>
 </div>
 </section>
@@ -921,15 +921,15 @@
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># v2.0.0 approach - object-oriented interface</span>
 
 <span class="n">mb</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">ModelBuilder</span><span class="p">(</span>
-    <span class="n">inflow_type</span><span class="o">=</span><span class="s1">&#39;nhmv10_withObsScaled&#39;</span><span class="p">,</span>
-    <span class="n">start_date</span><span class="o">=</span><span class="s2">&quot;2020-01-01&quot;</span><span class="p">,</span>
-    <span class="n">end_date</span><span class="o">=</span><span class="s2">&quot;2020-12-31&quot;</span>
+    <span class="n">inflow_type</span><span class="o">=</span><span class="s1">'nhmv10_withObsScaled'</span><span class="p">,</span>
+    <span class="n">start_date</span><span class="o">=</span><span class="s2">"2020-01-01"</span><span class="p">,</span>
+    <span class="n">end_date</span><span class="o">=</span><span class="s2">"2020-12-31"</span>
 <span class="p">)</span>
 <span class="n">mb</span><span class="o">.</span><span class="n">make_model</span><span class="p">()</span>
-<span class="n">mb</span><span class="o">.</span><span class="n">write_model</span><span class="p">(</span><span class="s2">&quot;model.json&quot;</span><span class="p">)</span>
+<span class="n">mb</span><span class="o">.</span><span class="n">write_model</span><span class="p">(</span><span class="s2">"model.json"</span><span class="p">)</span>
 
 <span class="c1"># Load model</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">Model</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;model.json&quot;</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">Model</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"model.json"</span><span class="p">)</span>
 <span class="n">recorder</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">OutputRecorder</span><span class="p">(</span>
     <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
     <span class="n">output_filename</span><span class="o">=</span><span class="n">output_filename</span><span class="p">,</span>
@@ -946,18 +946,18 @@
 </ul>
 <section id="key-modules-classes">
 <h4>Key modules &amp; classes<a class="headerlink" href="#key-modules-classes" title="Link to this heading">#</a></h4>
-<p><img alt="alt text" src="docs/images/pywrdrb_v2_modules.png" /></p>
+<p><img alt="alt text" src="_images/pywrdrb_v2_modules.png" /></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">DataPreprocessor</span> <span class="pre">classes</span></code>:</p>
 <ul>
 <li><p>Create necessary model inputs from the raw datasets (e.g., hydrological data).</p></li>
 <li><p>Retrieve latest observed data (e.g., gauge flows and reservoir storages).</p></li>
-<li><p>This module enable sustainable and customizable use of the model to run with latest information and user-provided inputs.</p></li>
+<li><p>This module enables sustainable and customizable use of the model to run with latest information and user-provided inputs.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pywrdrb.path_manager</span></code>:</p>
 <ul>
-<li><p>Adopt <a class="reference external" href="https://github.com/philip928lin/PathNavigator"><code class="docutils literal notranslate"><span class="pre">pathnavigator</span></code></a> for better path management that enable linking external custom datasets to pywrdrb.</p></li>
+<li><p>Adopt <a class="reference external" href="https://github.com/philip928lin/PathNavigator"><code class="docutils literal notranslate"><span class="pre">pathnavigator</span></code></a> for better path management that enables linking external custom datasets to pywrdrb.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pywrdrb.ModelBuilder</span></code>:</p>
@@ -970,7 +970,7 @@
 <ul>
 <li><p>Enable subset output variables to reduce memory burden.</p></li>
 <li><p>Improve runtime speed by avoiding frequent IO and utilizing internal memory.</p></li>
-<li><p>This enable future large-scale experiments.</p></li>
+<li><p>This enables future large-scale experiments.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pywrdrb.Data</span></code>:</p>
@@ -978,7 +978,7 @@
 <li><p>Convert internal variable names into user-friendly names.</p></li>
 <li><p>Allow loading multiple output files</p></li>
 <li><p>Enable loading subset of outputs to enhance loading speed.</p></li>
-<li><p>This enable smooth comparison across simulation runs.</p></li>
+<li><p>This enables smooth comparison across simulation runs.</p></li>
 </ul>
 </li>
 </ul>
@@ -1003,8 +1003,8 @@
 <section id="enabled-water-temperature-salt-front-location-prediction-capabilities">
 <h3>3. Enabled water temperature &amp; salt front location prediction capabilities<a class="headerlink" href="#enabled-water-temperature-salt-front-location-prediction-capabilities" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Added custom parameters to couple LSTM models with <a class="reference internal" href="#github.com/philip928lin/PywrDRB-ML"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></span></a> plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.</p></li>
-<li><p>The <a class="reference internal" href="#github.com/philip928lin/PywrDRB-ML"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></span></a> plug-in is currently private pending publication, but may be available upon request.</p></li>
+<li><p>Added custom parameters to couple LSTM models with <a class="reference external" href="https://github.com/Pywr-DRB/PywrDRB-ML"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></a> plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.</p></li>
+<li><p>The <a class="reference external" href="https://github.com/Pywr-DRB/PywrDRB-ML"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></a> plug-in is currently private pending publication, but may be available upon request.</p></li>
 </ul>
 <section id="designed-lstms-capability">
 <h4>Designed LSTMs’ capability<a class="headerlink" href="#designed-lstms-capability" title="Link to this heading">#</a></h4>
@@ -1039,8 +1039,8 @@
 <section id="salinity-lstm-model">
 <h4>Salinity LSTM model<a class="headerlink" href="#salinity-lstm-model" title="Link to this heading">#</a></h4>
 <ul class="simple">
-<li><p>The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI sturcture derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.</p></li>
-<li><p>Note that the salt front location has not yet be integrated into Montague and Trenton flow target operations. It is scheduled in the next release.</p></li>
+<li><p>The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI structure derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.</p></li>
+<li><p>Note that the salt front location has not yet been integrated into Montague and Trenton flow target operations. It is scheduled in the next release.</p></li>
 </ul>
 </section>
 </section>
@@ -1078,7 +1078,7 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;nhmv10&quot;</span></code></p></td>
 <td><p>National Hydrologic Model v1.0</p></td>
 <td><p>1983-10-01 to 2016-12-31</p></td>
-<td><p>Hay &amp; LaFontain (2020)</p></td>
+<td><p>Hay &amp; LaFontaine (2020)</p></td>
 <td><p>No</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;nhmv10_withObsScaled&quot;</span></code></p></td>
@@ -1126,7 +1126,7 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;pub_nhmv10_BC_withObsScaled&quot;</span></code></p></td>
 <td><p>Reconstructed streamflow (median)</p></td>
 <td><p>1945-01-01 to 2023-12-31</p></td>
-<td><p>Amestoy &amp; Reed (In Review)</p></td>
+<td><p>Amestoy et al. (2026)</p></td>
 <td><p>Yes</p></td>
 </tr>
 </tbody>
@@ -1151,7 +1151,7 @@
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
 <p>Hamilton, A. L., Amestoy, T. J., &amp; Reed, P. M. (2024). Pywr-DRB: An open-source Python model for water availability and drought risk assessment in the Delaware River Basin. Environmental Modelling &amp; Software, 181, 106185. <a class="reference external" href="https://doi.org/10.1016/j.envsoft.2024.106185">https://doi.org/10.1016/j.envsoft.2024.106185</a></p>
-<p>Amestoy, T. J. &amp; Reed, P. M., (In Review) Integrated River Basin Assessment Framework Combining Probabilistic Streamflow Reconstruction, Bayesian Bias Correction, and Drought Storyline Analysis. Available at SSRN: <a class="reference external" href="https://ssrn.com/abstract=5240633">https://ssrn.com/abstract=5240633</a> or <a class="reference external" href="http://dx.doi.org/10.2139/ssrn.5240633">http://dx.doi.org/10.2139/ssrn.5240633</a></p>
+<p>Amestoy, T. J., Hamilton, A. L., &amp; Reed, P. M. (2026). Integrated river basin assessment framework combining probabilistic streamflow reconstruction, Bayesian bias correction, and drought storyline analysis. Environmental Modelling &amp; Software, 195, 106756. <a class="reference external" href="https://doi.org/10.1016/j.envsoft.2025.106756">https://doi.org/10.1016/j.envsoft.2025.106756</a></p>
 <p>Hay, L.E., and LaFontaine, J.H., 2020, Application of the National Hydrologic Model Infrastructure with the Precipitation-Runoff Modeling System (NHM-PRMS),1980-2016, Daymet Version 3 calibration: U.S. Geological Survey data release, <a class="reference external" href="https://doi.org/10.5066/P9PGZE0S">https://doi.org/10.5066/P9PGZE0S</a>.</p>
 <p>Blodgett, D.L., 2022, National Water Model V2.1 retrospective for selected NWIS gage locations, (1979-2020): U.S. Geological Survey data release, <a class="reference external" href="https://doi.org/10.5066/P9K5BEJG">https://doi.org/10.5066/P9K5BEJG</a>.</p>
 <p>Gorski, G., Cook, S., Snyder, A., Appling, A. P., Thompson, T., Smith, J. D.,
@@ -1191,15 +1191,15 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># v2.0.0 approach - object-oriented interface</span>
 
 <span class="n">mb</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">ModelBuilder</span><span class="p">(</span>
-    <span class="n">inflow_type</span><span class="o">=</span><span class="s1">&#39;nhmv10_withObsScaled&#39;</span><span class="p">,</span>
-    <span class="n">start_date</span><span class="o">=</span><span class="s2">&quot;2020-01-01&quot;</span><span class="p">,</span>
-    <span class="n">end_date</span><span class="o">=</span><span class="s2">&quot;2020-12-31&quot;</span>
+    <span class="n">inflow_type</span><span class="o">=</span><span class="s1">'nhmv10_withObsScaled'</span><span class="p">,</span>
+    <span class="n">start_date</span><span class="o">=</span><span class="s2">"2020-01-01"</span><span class="p">,</span>
+    <span class="n">end_date</span><span class="o">=</span><span class="s2">"2020-12-31"</span>
 <span class="p">)</span>
 <span class="n">mb</span><span class="o">.</span><span class="n">make_model</span><span class="p">()</span>
-<span class="n">mb</span><span class="o">.</span><span class="n">write_model</span><span class="p">(</span><span class="s2">&quot;model.json&quot;</span><span class="p">)</span>
+<span class="n">mb</span><span class="o">.</span><span class="n">write_model</span><span class="p">(</span><span class="s2">"model.json"</span><span class="p">)</span>
 
 <span class="c1"># Load model</span>
-<span class="n">model</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">Model</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">&quot;model.json&quot;</span><span class="p">)</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">Model</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"model.json"</span><span class="p">)</span>
 <span class="n">recorder</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">OutputRecorder</span><span class="p">(</span>
     <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span>
     <span class="n">output_filename</span><span class="o">=</span><span class="n">output_filename</span><span class="p">,</span>
@@ -1216,18 +1216,18 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 </ul>
 <section id="id9">
 <h4>Key modules &amp; classes<a class="headerlink" href="#id9" title="Link to this heading">#</a></h4>
-<p><img alt="alt text" src="docs/images/pywrdrb_v2_modules.png" /></p>
+<p><img alt="alt text" src="_images/pywrdrb_v2_modules.png" /></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">DataPreprocessor</span> <span class="pre">classes</span></code>:</p>
 <ul>
 <li><p>Create necessary model inputs from the raw datasets (e.g., hydrological data).</p></li>
 <li><p>Retrieve latest observed data (e.g., gauge flows and reservoir storages).</p></li>
-<li><p>This module enable sustainable and customizable use of the model to run with latest information and user-provided inputs.</p></li>
+<li><p>This module enables sustainable and customizable use of the model to run with latest information and user-provided inputs.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pywrdrb.path_manager</span></code>:</p>
 <ul>
-<li><p>Adopt <a class="reference external" href="https://github.com/philip928lin/PathNavigator"><code class="docutils literal notranslate"><span class="pre">pathnavigator</span></code></a> for better path management that enable linking external custom datasets to pywrdrb.</p></li>
+<li><p>Adopt <a class="reference external" href="https://github.com/philip928lin/PathNavigator"><code class="docutils literal notranslate"><span class="pre">pathnavigator</span></code></a> for better path management that enables linking external custom datasets to pywrdrb.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pywrdrb.ModelBuilder</span></code>:</p>
@@ -1240,7 +1240,7 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <ul>
 <li><p>Enable subset output variables to reduce memory burden.</p></li>
 <li><p>Improve runtime speed by avoiding frequent IO and utilizing internal memory.</p></li>
-<li><p>This enable future large-scale experiments.</p></li>
+<li><p>This enables future large-scale experiments.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pywrdrb.Data</span></code>:</p>
@@ -1248,7 +1248,7 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <li><p>Convert internal variable names into user-friendly names.</p></li>
 <li><p>Allow loading multiple output files</p></li>
 <li><p>Enable loading subset of outputs to enhance loading speed.</p></li>
-<li><p>This enable smooth comparison across simulation runs.</p></li>
+<li><p>This enables smooth comparison across simulation runs.</p></li>
 </ul>
 </li>
 </ul>
@@ -1273,8 +1273,8 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <section id="id11">
 <h3>3. Enabled water temperature &amp; salt front location prediction capabilities<a class="headerlink" href="#id11" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Added custom parameters to couple LSTM models with <a class="reference internal" href="#github.com/philip928lin/PywrDRB-ML"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></span></a> plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.</p></li>
-<li><p>The <a class="reference internal" href="#github.com/philip928lin/PywrDRB-ML"><span class="xref myst"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></span></a> plug-in is currently private pending publication, but may be available upon request.</p></li>
+<li><p>Added custom parameters to couple LSTM models with <a class="reference external" href="https://github.com/Pywr-DRB/PywrDRB-ML"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></a> plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.</p></li>
+<li><p>The <a class="reference external" href="https://github.com/Pywr-DRB/PywrDRB-ML"><code class="docutils literal notranslate"><span class="pre">PywrDRB-ML</span></code></a> plug-in is currently private pending publication, but may be available upon request.</p></li>
 </ul>
 <section id="id12">
 <h4>Designed LSTMs’ capability<a class="headerlink" href="#id12" title="Link to this heading">#</a></h4>
@@ -1308,8 +1308,8 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <section id="id14">
 <h4>Salinity LSTM model<a class="headerlink" href="#id14" title="Link to this heading">#</a></h4>
 <ul class="simple">
-<li><p>The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI sturcture derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.</p></li>
-<li><p>Note that the salt front location has not yet be integrated into Montague and Trenton flow target operations.</p></li>
+<li><p>The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI structure derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.</p></li>
+<li><p>Note that the salt front location has not yet been integrated into Montague and Trenton flow target operations.</p></li>
 </ul>
 </section>
 </section>
@@ -1347,7 +1347,7 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;nhmv10&quot;</span></code></p></td>
 <td><p>National Hydrologic Model v1.0</p></td>
 <td><p>1983-10-01 to 2016-12-31</p></td>
-<td><p>Hay &amp; LaFontain (2020)</p></td>
+<td><p>Hay &amp; LaFontaine (2020)</p></td>
 <td><p>No</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;nhmv10_withObsScaled&quot;</span></code></p></td>
@@ -1395,7 +1395,7 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;pub_nhmv10_BC_withObsScaled&quot;</span></code></p></td>
 <td><p>Reconstructed streamflow (median)</p></td>
 <td><p>1945-01-01 to 2023-12-31</p></td>
-<td><p>Amestoy &amp; Reed (In Review)</p></td>
+<td><p>Amestoy et al. (2026)</p></td>
 <td><p>Yes</p></td>
 </tr>
 </tbody>
@@ -1420,7 +1420,7 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <section id="id17">
 <h2>References<a class="headerlink" href="#id17" title="Link to this heading">#</a></h2>
 <p>Hamilton, A. L., Amestoy, T. J., &amp; Reed, P. M. (2024). Pywr-DRB: An open-source Python model for water availability and drought risk assessment in the Delaware River Basin. Environmental Modelling &amp; Software, 181, 106185. <a class="reference external" href="https://doi.org/10.1016/j.envsoft.2024.106185">https://doi.org/10.1016/j.envsoft.2024.106185</a></p>
-<p>Amestoy, T. J. &amp; Reed, P. M., (In Review) Integrated River Basin Assessment Framework Combining Probabilistic Streamflow Reconstruction, Bayesian Bias Correction, and Drought Storyline Analysis. Available at SSRN: <a class="reference external" href="https://ssrn.com/abstract=5240633">https://ssrn.com/abstract=5240633</a> or <a class="reference external" href="http://dx.doi.org/10.2139/ssrn.5240633">http://dx.doi.org/10.2139/ssrn.5240633</a></p>
+<p>Amestoy, T. J., Hamilton, A. L., &amp; Reed, P. M. (2026). Integrated river basin assessment framework combining probabilistic streamflow reconstruction, Bayesian bias correction, and drought storyline analysis. Environmental Modelling &amp; Software, 195, 106756. <a class="reference external" href="https://doi.org/10.1016/j.envsoft.2025.106756">https://doi.org/10.1016/j.envsoft.2025.106756</a></p>
 <p>Hay, L.E., and LaFontaine, J.H., 2020, Application of the National Hydrologic Model Infrastructure with the Precipitation-Runoff Modeling System (NHM-PRMS),1980-2016, Daymet Version 3 calibration: U.S. Geological Survey data release, <a class="reference external" href="https://doi.org/10.5066/P9PGZE0S">https://doi.org/10.5066/P9PGZE0S</a>.</p>
 <p>Blodgett, D.L., 2022, National Water Model V2.1 retrospective for selected NWIS gage locations, (1979-2020): U.S. Geological Survey data release, <a class="reference external" href="https://doi.org/10.5066/P9K5BEJG">https://doi.org/10.5066/P9K5BEJG</a>.</p>
 <p>Gorski, G., Cook, S., Snyder, A., Appling, A. P., Thompson, T., Smith, J. D.,
@@ -1532,7 +1532,7 @@ Warner, J. C., &amp; Topp, S. N. (2024). Deep learning of estuary salinity dynam
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#updated-ml-temperature-and-salinity-modeling-capabilities">Updated ML temperature and salinity modeling capabilities</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">New Functionality</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#use-custom-diversion-data">Use custom diversion data</a><ul class="nav section-nav flex-column">
-<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#extrapolateddiversionpreprocessor-to-generate-for-custom-diversion-data"><code class="docutils literal notranslate"><span class="pre">ExtrapolatedDiversionPreprocessor</span></code> to generate for custom diversion data</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#extrapolateddiversionpreprocessor-to-generate-custom-diversion-data"><code class="docutils literal notranslate"><span class="pre">ExtrapolatedDiversionPreprocessor</span></code> to generate custom diversion data</a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#predicteddiversionensemblepreprocessor-to-support-custom-inflow-ensemble-simulation"><code class="docutils literal notranslate"><span class="pre">PredictedDiversionEnsemblePreprocessor</span></code> to support custom inflow ensemble simulation</a></li>
@@ -1615,7 +1615,7 @@ By The Reed Group at Cornell CEE
 
   <p class="copyright">
     
-      © Copyright 2023.
+      © Copyright 2023-2026.
       <br/>
     
   </p>

@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-thebe.css?v=4fa983c6" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=55c26ed414f5f8a31ebb"></script>
@@ -55,7 +55,7 @@
     <script>let toggleOpenOnPrint = 'true';</script>
     <script src="../_static/togglebutton.js?v=b8b12719"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
     <script async="async" src="../_static/sphinx-thebe.js?v=c100c467"></script>
     <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
@@ -541,7 +541,7 @@
 <span class="c1"># Change to your preferred directory if needed</span>
 <span class="c1"># os.chdir(my_directory)</span>
 <span class="n">cwd</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">()</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Current working directory: </span><span class="si">{</span><span class="n">cwd</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Current working directory: </span><span class="si">{</span><span class="n">cwd</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -628,13 +628,13 @@
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pywrdrb</span>
 
 <span class="n">mb</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">ModelBuilder</span><span class="p">(</span>
-    <span class="n">inflow_type</span><span class="o">=</span><span class="s1">&#39;nhmv10_withObsScaled&#39;</span><span class="p">,</span>
-    <span class="n">start_date</span><span class="o">=</span><span class="s2">&quot;1983-10-01&quot;</span><span class="p">,</span>
-    <span class="n">end_date</span><span class="o">=</span><span class="s2">&quot;2016-12-31&quot;</span>
+    <span class="n">inflow_type</span><span class="o">=</span><span class="s1">'nhmv10_withObsScaled'</span><span class="p">,</span>
+    <span class="n">start_date</span><span class="o">=</span><span class="s2">"1983-10-01"</span><span class="p">,</span>
+    <span class="n">end_date</span><span class="o">=</span><span class="s2">"2016-12-31"</span>
 <span class="p">)</span>
 <span class="n">mb</span><span class="o">.</span><span class="n">make_model</span><span class="p">()</span>
 
-<span class="n">model_filename</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cwd</span><span class="p">,</span> <span class="s2">&quot;model.json&quot;</span><span class="p">)</span>
+<span class="n">model_filename</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cwd</span><span class="p">,</span> <span class="s2">"model.json"</span><span class="p">)</span>
 
 <span class="c1"># Save the model to a JSON file</span>
 <span class="n">mb</span><span class="o">.</span><span class="n">write_model</span><span class="p">(</span><span class="n">model_filename</span><span class="p">)</span>
@@ -672,7 +672,7 @@ It wraps the base <code class="docutils literal notranslate"><span class="pre">p
 </ul>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">output_filename</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cwd</span><span class="p">,</span><span class="s2">&quot;pywrdrb_output.hdf5&quot;</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">output_filename</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cwd</span><span class="p">,</span><span class="s2">"pywrdrb_output.hdf5"</span><span class="p">)</span>
 <span class="n">recorder</span> <span class="o">=</span> <span class="n">pywrdrb</span><span class="o">.</span><span class="n">OutputRecorder</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -704,8 +704,8 @@ C:\Users\CL\AppData\Local\Temp\ipykernel_39240\737189858.py:1: DeprecationWarnin
 <p>After running the simulation, check that the HDF5 output file was successfully created. This file will be used in the next tutorial to analyze results.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">assert</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">output_filename</span><span class="p">),</span> <span class="s2">&quot;Simulation output not found.&quot;</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">&quot; Simulation completed and output file saved:&quot;</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">)</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">assert</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">output_filename</span><span class="p">),</span> <span class="s2">"Simulation output not found."</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">" Simulation completed and output file saved:"</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
@@ -820,7 +820,7 @@ By The Reed Group at Cornell CEE
 
   <p class="copyright">
     
-      © Copyright 2023.
+      © Copyright 2023-2026.
       <br/>
     
   </p>
