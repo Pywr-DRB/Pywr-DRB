@@ -13,7 +13,7 @@ Pywr-DRB is an open-source Python model for exploring the role of reservoir oper
 
 Pywr-DRB builds on the open-source Python package [Pywr](https://github.com/pywr/pywr), which provides a flexible structure for building and simulating water resource networks.
 
-A graphical representation of the Pywr-DRB model is shown below, where every octogon represents a reservoir in the DRB:
+A graphical representation of the Pywr-DRB model is shown below, where every octagon represents a reservoir in the DRB:
 
 <div style="padding-bottom:75%; position:relative; display:block; width: 100%">
   <iframe src="drb_model_map.html"
@@ -48,7 +48,7 @@ For more general setup and background, see the
 
 
 
-- Amestoy, T. J. & Reed, P. M., (In Review) Integrated River Basin Assessment Framework Combining Probabilistic Streamflow Reconstruction, Bayesian Bias Correction, and Drought Storyline Analysis. Available at SSRN: https://ssrn.com/abstract=5240633 or http://dx.doi.org/10.2139/ssrn.5240633
+- Amestoy, T. J., Hamilton, A. L., & Reed, P. M. (2026). Integrated river basin assessment framework combining probabilistic streamflow reconstruction, Bayesian bias correction, and drought storyline analysis. Environmental Modelling & Software, 195, 106756. https://doi.org/10.1016/j.envsoft.2025.106756
   - [Streamflow Reconstruction Dataset](https://zenodo.org/records/15101164)
   - [GitHub Repository](https://github.com/Pywr-DRB/DRB-Historic-Reconstruction)
 
@@ -57,9 +57,9 @@ For more general setup and background, see the
 ## Citation and DOI
 If you are using the package, we kindly ask that you acknowledge both the model and the associated publication.
 
-1. Model: Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2026). Pywr‑DRB v2.2.0 [Software]. Zenodo. https://doi.org/10.5281/zenodo.10720011
+1. Model: Amestoy, T., Hamilton, A., Lin, C.-Y., & Smith, M. (2026). Pywr-DRB/Pywr-DRB: Pywr-DRB v2.2.0 (Version v2.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.21716508
 
-2. Paper: Hamilton, A. L., Amestoy, T. J., & Reed, Patrick. M. (2024). Pywr-DRB: An open-source Python model for water availability and drought risk assessment in the Delaware River Basin. Environmental Modelling & Software, 106185. https://doi.org/10.1016/j.envsoft.2024.106185
+2. Paper: Hamilton, A. L., Amestoy, T. J., & Reed, P. M. (2024). Pywr-DRB: An open-source Python model for water availability and drought risk assessment in the Delaware River Basin. Environmental Modelling & Software, 181, 106185. https://doi.org/10.1016/j.envsoft.2024.106185
 
 
 ## Acknowledgements

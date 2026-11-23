@@ -1,4 +1,14 @@
-### github actions to build & deploy book
+### GitHub Actions workflow to build and deploy the Pywr-DRB documentation
+#
+# The docs are built with Jupyter Book and pushed to the gh-pages branch,
+# which is served at https://pywr-drb.github.io/Pywr-DRB/
+#
+# The workflow runs when either:
+#   - it is started manually (Actions tab > Docs > Run workflow), or
+#   - a push to master has "[build]" in the message of its most recent commit.
+#
+# The site is only published when the workflow runs on the master branch.
+# A manual run on any other branch builds the docs as a check, without publishing.
 
 name: Docs
 
@@ -8,51 +18,55 @@ on:
       - master
   workflow_dispatch:
 
+# Needed to push the built site to the gh-pages branch
+permissions:
+  contents: write
+
+# Never run two deployments at the same time
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
 jobs:
   # This builds and deploys Pywr-DRB documentation
   build-docs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: [3.11]
+    timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v4
-
+    - uses: actions/checkout@v7
 
     # Install python
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
+    - name: Set up Python
+      uses: actions/setup-python@v7
       with:
-        python-version: ${{ matrix.python-version }}
+        python-version: "3.11"
 
     # Install GLPK - this is needed for pywr
     - name: Install GLPK and MPI
       run: |
-        sudo apt-get update 
+        sudo apt-get update
         sudo apt-get install -y glpk-utils libglpk-dev libopenmpi-dev openmpi-bin
 
     - name: Add GLPK to PATH
       run: echo "/usr/local/lib" | sudo tee -a /etc/ld.so.conf.d/glpk.conf && sudo ldconfig
 
-    # install python dependencies
+    # Install python dependencies
     - name: Install python dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -e .[dev]
-        
+
     # Copy example notebooks to docs folder
     - name: Copy example notebooks
       run: |
         mkdir -p docs/examples
         cp -r notebooks/Tutorial* docs/examples/
 
-
-
     # Build the book
     - name: Build book
       run: |
-        # first use jupyter-books to build sphinx config file
+        # First use jupyter-book to build the sphinx config file
         jupyter-book config sphinx docs/
 
         # Now manually fix path in config file to include the base dir outside docs, so we can import pywrdrb
@@ -63,55 +77,31 @@ jobs:
         echo "Contents of conf.py:"
         cat docs/conf.py
 
-        ### now build jupyter book directly from altered sphinx config file
-        sphinx-build docs/ docs/_build/html -b html -v
+        # Now build the book directly from the altered sphinx config file
+        sphinx-build docs/ docs/_build/html -b html
 
+    # Copy the images and the interactive map into the built site
+    - name: Copy images and map
+      run: |
+        mkdir -p docs/_build/html/_images
+        cp -r docs/images/. docs/_build/html/_images/
+        cp docs/drb_model_map.html docs/_build/html/drb_model_map.html
 
-    # Copy images to build
-    - name: copy images
-      uses: canastro/copy-file-action@master
-      with:
-        source: docs/images/.
-        target: docs/_build/html/_images/
-        flags: '-r'
+    # Stop here, before publishing, if any of the main pages are missing
+    - name: Check built site
+      run: |
+        for page in index.html intro.html release_notes.html drb_model_map.html api/api.html examples/examples.html; do
+          if [ ! -s "docs/_build/html/$page" ]; then
+            echo "::error::Missing or empty page in built site: $page"
+            exit 1
+          fi
+        done
 
-    # Copy map to build
-    - name: copy map
-      uses: canastro/copy-file-action@master
-      with:
-        source: "docs/drb_model_map.html"
-        target: "docs/_build/html/drb_model_map.html"
-
-    # Deploy html to gh-pages
-    - name: GitHub Pages action
-      uses: peaceiris/actions-gh-pages@v3.9.1
+    # Deploy html to gh-pages (master branch only)
+    - name: Deploy to GitHub Pages
+      if: github.ref == 'refs/heads/master'
+      uses: peaceiris/actions-gh-pages@v4
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_dir: docs/_build/html
         publish_branch: gh-pages
-
-
-
-
-
-  # schedule:
-    # jupyter-book is updated regularly, let's run this deployment every month in case something fails
-    # <minute [0,59]> <hour [0,23]> <day of the month [1,31]> <month of the year [1,12]> <day of the week [0,6]>
-    # https://pubs.opengroup.org/onlinepubs/9699919799/utilities/crontab.html#tag_20_25_07
-    # https://crontab.guru/every-month
-    # Run cron job every month
-    # - cron: '0 0 1 * *'
-
-    # - name: upgrade pip
-    #   run: pip install --upgrade pip
-
-    # - name: Clear Build Cache
-    # run: rm -rf docs/_build
-
-  #- name: Verify pywrdrb imports
-  #  run: |
-  #    python -c "import pywrdrb; print('pywrdrb imported successfully')"
-  #    python -c "import pywrdrb.parameters; print('pywrdrb.parameters imported successfully')"
-  #    python -c "import pywrdrb.pre; print('pywrdrb.pre imported successfully')"
-  #    python -c "import pywrdrb.utils; print('pywrdrb.utils imported successfully')"
-  #    python -c "import pywrdrb.plotting; print('pywrdrb.plotting imported successfully')"

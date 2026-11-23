@@ -3,6 +3,7 @@
 
 title: Pywr-DRB Integrated Water Resource Management Model
 author: The Reed Group at Cornell CEE
+copyright: "2023-2026"
 logo: logo.png
 
 # Force re-execution of notebooks on each build.

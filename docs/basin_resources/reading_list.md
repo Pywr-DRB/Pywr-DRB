@@ -7,4 +7,4 @@
 ## Pywr and Pywr-DRB Literature
 - Tomlinson, J. E., Arnott, J. H., & Harou, J. J. (2020). A water resource simulator in Python. Environmental Modelling & Software, 126, 104635. https://doi.org/10.1016/j.envsoft.2020.104635
 - Hamilton, A. L., Amestoy, T. J., & Reed, P. M. (2024). Pywr-DRB: An open-source Python model for water availability and drought risk assessment in the Delaware River Basin. Environmental Modelling & Software, 181, 106185. https://doi.org/10.1016/j.envsoft.2024.106185
-- Amestoy, T. J., & Reed, P. M. Integrated River Basin Assessment Framework Combining Probabilistic Streamflow Reconstruction, Bayesian Bias Correction, and Drought Storyline Analysis. Bayesian Bias Correction, and Drought Storyline Analysis. Analysis. Available at SSRN: https://ssrn.com/abstract=5240633 or http://dx.doi.org/10.2139/ssrn.5240633
+- Amestoy, T. J., Hamilton, A. L., & Reed, P. M. (2026). Integrated river basin assessment framework combining probabilistic streamflow reconstruction, Bayesian bias correction, and drought storyline analysis. Environmental Modelling & Software, 195, 106756. https://doi.org/10.1016/j.envsoft.2025.106756
