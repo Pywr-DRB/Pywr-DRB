@@ -128,20 +128,20 @@ The practical impact is small: in a 40-year test simulation, this affected rough
 
 Starting in Pywr-DRB v2.0.0, we include the `pywrdrb.pre.PredictedInflowPreprocessor()` class. This is designed to flexibly support inflow prediction for any custom dataset. 
 
-This class contained a bug which was previously resulting in predicted flows being much less than the actual modeled flows at Trenton.  As a result, the model was over-compensating and Blue Marsh and Beltzville reservoirs were releasing un-necessary water toward Trenton. 
+This class contained a bug which was previously resulting in predicted flows being much less than the actual modeled flows at Trenton.  As a result, the model was over-compensating and Blue Marsh and Beltzville reservoirs were releasing unnecessary water toward Trenton. 
 
 This bug has been fixed in the latest version. 
 
 #### 1.1 Fixed `predicted_inflows_mgd.csv` for certain pre-packaged datasets
 
-Due to the bug described above, a few of the pre-packaged datasets which were new to version 2.0.0 included faulty input data for the `predicted_inflow_mgd.csv`. 
+Due to the bug described above, a few of the pre-packaged datasets which were new to version 2.0.0 included faulty input data for the `predicted_inflows_mgd.csv`. 
 
 This bug affected the following datasets:
 - `pub_nhmv10_BC_withObsScaled` (with package installation)
 - All `wrf*` datasets (with package installation)
 
 
-The `predicted_inflow_mgd.csv` for each of these datasets has been re-generated using the revised `PredictedInflowPreprocessor`, and the correct values are now included in the package installation.
+The `predicted_inflows_mgd.csv` for each of these datasets has been re-generated using the revised `PredictedInflowPreprocessor`, and the correct values are now included in the package installation.
 
 ### 2. Fixed lower basin release accounting for Trenton flow target
 
@@ -179,18 +179,18 @@ In the new version, we allow for custom diversions when running custom inflow sc
 
 The custom diversions can either be manually generated or generated using the preprocessor described below.
 
-#### `ExtrapolatedDiversionPreprocessor` to generate for custom diversion data
+#### `ExtrapolatedDiversionPreprocessor` to generate custom diversion data
 
 
 A new tutorial notebook demonstrating this functionality will be available soon.
 
 
-In the ModelBuilder options, there is a new option `nyc_nj_demand_data` which can take values ['historic', 'custom', 'constant'].  When 
+In the ModelBuilder options, there is a new option `nyc_nj_demand_source` which can take the values `"historical"`, `"custom"`, or `"constant_max"`.
 
 
 ### `PredictedDiversionEnsemblePreprocessor` to support custom inflow ensemble simulation
 
-The `PredictedDiversionPreprocessor` is needed when running custom inflow scenarios.  However, prior versions only supporting single-scenario datasets.  This prevented the use of custom inflow _ensemble_ data from being used. 
+The `PredictedDiversionPreprocessor` is needed when running custom inflow scenarios.  However, prior versions only supported single-scenario datasets.  This prevented the use of custom inflow _ensemble_ data from being used. 
 
 The new `PredictedDiversionEnsemblePreprocessor` allows for ensembles of custom inflow to be run using Pywr-DRB. 
 
@@ -217,14 +217,14 @@ We specify versions across the dependency list, however the only necessary versi
 
 ### `pywrdrb.Data()` Updates
 
-- Modified the `AbstractDataLoader` class to support ensemble flow files in `AbstractDataLoader.get_base_results()
+- Modified the `AbstractDataLoader` class to support ensemble flow files in `AbstractDataLoader.get_base_results()`
 	- Previously, this only supported loading data from `gage_flow_mgd.csv` files
 	- Now, it supports ensemble files (`gage_flow_mgd.hdf5`) for a list of `realization_ids`
-- Moved the `flowtye_opts` list creation into the `__init__()` of the `HydrologicModelFlow()` class.  This is necessary to allow for custom inflow types to be recognized as a valid flowtype option when using:
+- Moved the `flowtype_opts` list creation into the `__init__()` of the `HydrologicModelFlow()` class.  This is necessary to allow for custom inflow types to be recognized as a valid flowtype option when using:
 	- `pywrdrb.Data().load_hydrologic_model_flow()`
-	- User's are still required to register the custom flowtype using the `pathnavigator` as demonstrated in [Tutorial 04 - Using Customized Data to Run Pywr-DRB](https://pywr-drb.github.io/Pywr-DRB/examples/Tutorial%2004%20Using%20Customized%20Data%20To%20Run%20Model.html)
+	- Users are still required to register the custom flowtype using the `pathnavigator` as demonstrated in [Tutorial 04 - Using Customized Data to Run Pywr-DRB](https://pywr-drb.github.io/Pywr-DRB/examples/Tutorial%2004%20Using%20Customized%20Data%20To%20Run%20Model.html)
 - Added `"all"` to the `hydrologic_model_results_set_opts`
-	- This allows uses to load flows from all nodes (instead of just major_nodes) when running `pywrdrb.Data().load_hydrologic_model_flow()`
+	- This allows users to load flows from all nodes (instead of just major_nodes) when running `pywrdrb.Data().load_hydrologic_model_flow()`
 - Modified the `pywrdrb.Data().export()` and `pywrdrb.Data().load_from_export()` to support custom data.
 	- Previously, these functions only allowed for export/load of existing `results_set` options.
 	- Now, users can add new/custom data to the `pywrdrb.Data` object, then export and re-load that data later. 
@@ -282,11 +282,11 @@ data.load_from_export("./pywrdrb_output_with_postprocessing.hdf5")
 
 The `load_hydrologic_model_flow()` function is designed to load `<flowtype>/gage_flow_mgd.csv` files.  Thus, the resulting data is reflective of the full natural flow as modeled by the model/dataset being loaded. This flow is _not_ routed through Pywr-DRB.
 
-Previously, this funciton was unable to be used for custom `flowtypes` arguments, and was only able to load the datasets that came pre-packaged with `pywrdrb` installation.  
+Previously, this function was unable to be used for custom `flowtypes` arguments, and was only able to load the datasets that came pre-packaged with `pywrdrb` installation.  
 
 The 2.0.1 patch fixes this, as shown below.
 
-Importantly, this assumes that the custom data `csv` file has the same formatting as the existing pywrdrb datasets (node names as column names and datetime index) which is generally a pre-requisit for using custom data in the pywrdrb modeling workflow. 
+Importantly, this assumes that the custom data `csv` file has the same formatting as the existing pywrdrb datasets (node names as column names and datetime index) which is generally a prerequisite for using custom data in the pywrdrb modeling workflow. 
 
 ```python
 # Register custom dataset with pathnavigator
@@ -368,10 +368,10 @@ Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2025). Pywr‑DRB v
 - `DataPreprocessor classes`: 
     - Create necessary model inputs from the raw datasets (e.g., hydrological data).
     - Retrieve latest observed data (e.g., gauge flows and reservoir storages).
-    - This module enable sustainable and customizable use of the model to run with latest information and user-provided inputs.
+    - This module enables sustainable and customizable use of the model to run with latest information and user-provided inputs.
     
 -  `pywrdrb.path_manager`: 
-    - Adopt [`pathnavigator`](https://github.com/philip928lin/PathNavigator) for better path management that enable linking external custom datasets to pywrdrb.
+    - Adopt [`pathnavigator`](https://github.com/philip928lin/PathNavigator) for better path management that enables linking external custom datasets to pywrdrb.
 
 - `pywrdrb.ModelBuilder`:
     - Modularize the model building process for customizing simulation settings.
@@ -380,13 +380,13 @@ Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2025). Pywr‑DRB v
 - `pywrdrb.OutputRecorder`:
     - Enable subset output variables to reduce memory burden.
     - Improve runtime speed by avoiding frequent IO and utilizing internal memory.
-    - This enable future large-scale experiments.
+    - This enables future large-scale experiments.
     
 - `pywrdrb.Data`:
     - Convert internal variable names into user-friendly names.
     - Allow loading multiple output files 
     - Enable loading subset of outputs to enhance loading speed. 
-    - This enable smooth comparison across simulation runs.
+    - This enables smooth comparison across simulation runs.
 
 ### 2. Improved policy representation with respect to Trenton flow target
 - Pywr-DRB `v1.0.2` error incorrectly required NYC reservoirs to maintain the Trenton Equivalent Flow Objective at all times, which is inaccurate relative to the actual basin policy, which only requires NYC to maintain the Montague Flow Objective.
@@ -396,8 +396,8 @@ Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2025). Pywr‑DRB v
 	   - In the latest version, we limit the annual NYC releases for Trenton to 6.02BG
 
 ### 3. Enabled water temperature & salt front location prediction capabilities
-   - Added custom parameters to couple LSTM models with [`PywrDRB-ML`](github.com/philip928lin/PywrDRB-ML) plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.
-   - The [`PywrDRB-ML`](github.com/philip928lin/PywrDRB-ML) plug-in is currently private pending publication, but may be available upon request.
+   - Added custom parameters to couple LSTM models with [`PywrDRB-ML`](https://github.com/Pywr-DRB/PywrDRB-ML) plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.
+   - The [`PywrDRB-ML`](https://github.com/Pywr-DRB/PywrDRB-ML) plug-in is currently private pending publication, but may be available upon request.
 
 #### Designed LSTMs' capability
 | Model           | From        | To   |
@@ -411,8 +411,8 @@ Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2025). Pywr‑DRB v
 - Introduce API to allow user input thermal control policy
 
 #### Salinity LSTM model
-- The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI sturcture derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.
-- Note that the salt front location has not yet be integrated into Montague and Trenton flow target operations. It is scheduled in the next release.
+- The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI structure derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.
+- Note that the salt front location has not yet been integrated into Montague and Trenton flow target operations. It is scheduled in the next release.
 
 ### 4. Expanded number of pre-packaged streamflow scenarios
    - The original code used in Hamilton et al. (2024) only supported Pywr-DRB simulations using 4 hydrologic inflow datasets:
@@ -429,7 +429,7 @@ Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2025). Pywr‑DRB v
 
 | Scenario Key                    | Description                                        | Simulation Period         | Source                     | New to Pywr-DRB v2.0? |
 | ------------------------------- | -------------------------------------------------- | ------------------------- | -------------------------- | --------------------- |
-| `"nhmv10"`                      | National Hydrologic Model v1.0                     | 1983-10-01 to 2016-12-31  | Hay & LaFontain (2020)     | No                    |
+| `"nhmv10"`                      | National Hydrologic Model v1.0                     | 1983-10-01 to 2016-12-31  | Hay & LaFontaine (2020)    | No                    |
 | `"nhmv10_withObsScaled"`        | NHM v1.0 with scaled observations                  | 1983-10-01 to 2016-12-31  | Hamilton et al. (2024)     | No                    |
 | `"nwmv21"`                      | National Water Model v2.1                          | 1983-10-01 to 2016-12-31  | Blodgett (2022)            | No                    |
 | `"nwmv21_withObsScaled"`        | NWM v2.1 with scaled observations                  | 1983-10-01 to 2016-12-31  | Hamilton et al. (2024)     | No                    |
@@ -437,7 +437,7 @@ Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2025). Pywr‑DRB v
 | `"wrfaorc_withObsScaled"`       | WRF-Hydro AORC calibrated with scaled Observations | 1979-10-01 to 2021-12-31  | NCAR^                      | Yes                   |
 | `"wrf1960s_calib_nlcd2016"`     | WRF-Hydro 1960s drought                            | 1959-10-01 to 1969-12-31  | NCAR^                      | Yes                   |
 | `"wrf2050s_calib_nlcd2016"`     | WRF-Hydro +2°C climate scenario                    | 1959-10-01 to 1969-12-31* | NCAR^                      | Yes                   |
-| `"pub_nhmv10_BC_withObsScaled"` | Reconstructed streamflow (median)                          | 1945-01-01 to 2023-12-31  | Amestoy & Reed (In Review) | Yes                   |
+| `"pub_nhmv10_BC_withObsScaled"` | Reconstructed streamflow (median)                          | 1945-01-01 to 2023-12-31  | Amestoy et al. (2026)      | Yes                   |
 * \^ National Center for Atmospheric Research. Publication unavailable.
 * \* The `"wrf2050s_calib_nlcd2016"` scenario is meant to represent the drought of record (1960s) during a +2C warming scenario (2050). In the `pywrdrb` code, we adopt the 1959-1969 datetime index such that it is more easily compared to other simulation timeseries during the historic period.  
 
@@ -452,7 +452,7 @@ Lin, C.Y., Amestoy, T., Smith, M., Hamilton, A., & Reed, P. (2025). Pywr‑DRB v
 
 Hamilton, A. L., Amestoy, T. J., & Reed, P. M. (2024). Pywr-DRB: An open-source Python model for water availability and drought risk assessment in the Delaware River Basin. Environmental Modelling & Software, 181, 106185. https://doi.org/10.1016/j.envsoft.2024.106185 
 
-Amestoy, T. J. & Reed, P. M., (In Review) Integrated River Basin Assessment Framework Combining Probabilistic Streamflow Reconstruction, Bayesian Bias Correction, and Drought Storyline Analysis. Available at SSRN: https://ssrn.com/abstract=5240633 or http://dx.doi.org/10.2139/ssrn.5240633
+Amestoy, T. J., Hamilton, A. L., & Reed, P. M. (2026). Integrated river basin assessment framework combining probabilistic streamflow reconstruction, Bayesian bias correction, and drought storyline analysis. Environmental Modelling & Software, 195, 106756. https://doi.org/10.1016/j.envsoft.2025.106756
 
 Hay, L.E., and LaFontaine, J.H., 2020, Application of the National Hydrologic Model Infrastructure with the Precipitation-Runoff Modeling System (NHM-PRMS),1980-2016, Daymet Version 3 calibration: U.S. Geological Survey data release, https://doi.org/10.5066/P9PGZE0S.
 
@@ -518,10 +518,10 @@ Pywr-DRB v2.0.0 - beta includes a major re-structure and modularization of the P
 - `DataPreprocessor classes`: 
     - Create necessary model inputs from the raw datasets (e.g., hydrological data).
     - Retrieve latest observed data (e.g., gauge flows and reservoir storages).
-    - This module enable sustainable and customizable use of the model to run with latest information and user-provided inputs.
+    - This module enables sustainable and customizable use of the model to run with latest information and user-provided inputs.
     
 -  `pywrdrb.path_manager`: 
-    - Adopt [`pathnavigator`](https://github.com/philip928lin/PathNavigator) for better path management that enable linking external custom datasets to pywrdrb.
+    - Adopt [`pathnavigator`](https://github.com/philip928lin/PathNavigator) for better path management that enables linking external custom datasets to pywrdrb.
 
 - `pywrdrb.ModelBuilder`:
     - Modularize the model building process for customizing simulation settings.
@@ -530,13 +530,13 @@ Pywr-DRB v2.0.0 - beta includes a major re-structure and modularization of the P
 - `pywrdrb.OutputRecorder`:
     - Enable subset output variables to reduce memory burden.
     - Improve runtime speed by avoiding frequent IO and utilizing internal memory.
-    - This enable future large-scale experiments.
+    - This enables future large-scale experiments.
     
 - `pywrdrb.Data`:
     - Convert internal variable names into user-friendly names.
     - Allow loading multiple output files 
     - Enable loading subset of outputs to enhance loading speed. 
-    - This enable smooth comparison across simulation runs.
+    - This enables smooth comparison across simulation runs.
 
 ### 2. Improved policy representation with respect to Trenton flow target
 - Pywr-DRB `v1.0.2` error incorrectly required NYC reservoirs to maintain the Trenton Equivalent Flow Objective at all times, which is inaccurate relative to the actual basin policy, which only requires NYC to maintain the Montague Flow Objective.
@@ -546,8 +546,8 @@ Pywr-DRB v2.0.0 - beta includes a major re-structure and modularization of the P
 	   - In the latest version, we limit the annual NYC releases for Trenton to 6.02BG
 
 ### 3. Enabled water temperature & salt front location prediction capabilities
-   - Added custom parameters to couple LSTM models with [`PywrDRB-ML`](github.com/philip928lin/PywrDRB-ML) plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.
-   - The [`PywrDRB-ML`](github.com/philip928lin/PywrDRB-ML) plug-in is currently private pending publication, but may be available upon request.
+   - Added custom parameters to couple LSTM models with [`PywrDRB-ML`](https://github.com/Pywr-DRB/PywrDRB-ML) plug-in to predict 1) daily maximum water temperature at Lordville and 2) 7-day averaged salt front location in river mile.
+   - The [`PywrDRB-ML`](https://github.com/Pywr-DRB/PywrDRB-ML) plug-in is currently private pending publication, but may be available upon request.
 
 #### Designed LSTMs' capability
 | Model           | From        | To   |
@@ -560,8 +560,8 @@ Pywr-DRB v2.0.0 - beta includes a major re-structure and modularization of the P
 - The final water temperature at Lordville (T_L) is calculated by mapping the average temperature (Tavg) to the maximum temperature (T_L) using a random forest model.
 
 #### Salinity LSTM model
-- The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI sturcture derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.
-- Note that the salt front location has not yet be integrated into Montague and Trenton flow target operations.
+- The Salinity LSTM model is developed based on Gorski et al. (2024). We rebuild the model using the LSTM and BMI structure derived from Zwart et al. (2023) to predict 7-day averaged salt front location in river mile at each timestep.
+- Note that the salt front location has not yet been integrated into Montague and Trenton flow target operations.
 
 ### 4. Expanded number of pre-packaged streamflow scenarios
    - The original code used in Hamilton et al. (2024) only supported Pywr-DRB simulations using 4 hydrologic inflow datasets:
@@ -578,7 +578,7 @@ Pywr-DRB v2.0.0 - beta includes a major re-structure and modularization of the P
 
 | Scenario Key                    | Description                                        | Simulation Period         | Source                     | New to Pywr-DRB v2.0? |
 | ------------------------------- | -------------------------------------------------- | ------------------------- | -------------------------- | --------------------- |
-| `"nhmv10"`                      | National Hydrologic Model v1.0                     | 1983-10-01 to 2016-12-31  | Hay & LaFontain (2020)     | No                    |
+| `"nhmv10"`                      | National Hydrologic Model v1.0                     | 1983-10-01 to 2016-12-31  | Hay & LaFontaine (2020)    | No                    |
 | `"nhmv10_withObsScaled"`        | NHM v1.0 with scaled observations                  | 1983-10-01 to 2016-12-31  | Hamilton et al. (2024)     | No                    |
 | `"nwmv21"`                      | National Water Model v2.1                          | 1983-10-01 to 2016-12-31  | Blodgett (2022)            | No                    |
 | `"nwmv21_withObsScaled"`        | NWM v2.1 with scaled observations                  | 1983-10-01 to 2016-12-31  | Hamilton et al. (2024)     | No                    |
@@ -586,7 +586,7 @@ Pywr-DRB v2.0.0 - beta includes a major re-structure and modularization of the P
 | `"wrfaorc_withObsScaled"`       | WRF-Hydro AORC calibrated with scaled Observations | 1979-10-01 to 2021-12-31  | NCAR^                      | Yes                   |
 | `"wrf1960s_calib_nlcd2016"`     | WRF-Hydro 1960s drought                            | 1959-10-01 to 1969-12-31  | NCAR^                      | Yes                   |
 | `"wrf2050s_calib_nlcd2016"`     | WRF-Hydro +2°C climate scenario                    | 1959-10-01 to 1969-12-31* | NCAR^                      | Yes                   |
-| `"pub_nhmv10_BC_withObsScaled"` | Reconstructed streamflow (median)                          | 1945-01-01 to 2023-12-31  | Amestoy & Reed (In Review) | Yes                   |
+| `"pub_nhmv10_BC_withObsScaled"` | Reconstructed streamflow (median)                          | 1945-01-01 to 2023-12-31  | Amestoy et al. (2026)      | Yes                   |
 * \^ National Center for Atmospheric Research. Publication unavailable.
 * \* The `"wrf2050s_calib_nlcd2016"` scenario is meant to represent the drought of record (1960s) during a +2C warming scenario (2050). In the `pywrdrb` code, we adopt the 1959-1969 datetime index such that it is more easily compared to other simulation timeseries during the historic period.  
 
@@ -601,7 +601,7 @@ Pywr-DRB v2.0.0 - beta includes a major re-structure and modularization of the P
 
 Hamilton, A. L., Amestoy, T. J., & Reed, P. M. (2024). Pywr-DRB: An open-source Python model for water availability and drought risk assessment in the Delaware River Basin. Environmental Modelling & Software, 181, 106185. https://doi.org/10.1016/j.envsoft.2024.106185 
 
-Amestoy, T. J. & Reed, P. M., (In Review) Integrated River Basin Assessment Framework Combining Probabilistic Streamflow Reconstruction, Bayesian Bias Correction, and Drought Storyline Analysis. Available at SSRN: https://ssrn.com/abstract=5240633 or http://dx.doi.org/10.2139/ssrn.5240633
+Amestoy, T. J., Hamilton, A. L., & Reed, P. M. (2026). Integrated river basin assessment framework combining probabilistic streamflow reconstruction, Bayesian bias correction, and drought storyline analysis. Environmental Modelling & Software, 195, 106756. https://doi.org/10.1016/j.envsoft.2025.106756
 
 Hay, L.E., and LaFontaine, J.H., 2020, Application of the National Hydrologic Model Infrastructure with the Precipitation-Runoff Modeling System (NHM-PRMS),1980-2016, Daymet Version 3 calibration: U.S. Geological Survey data release, https://doi.org/10.5066/P9PGZE0S.
 

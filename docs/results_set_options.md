@@ -4,9 +4,9 @@ For extracting results after running a simulation, below are the following curre
 
 | Results Set                     | Description                                                  |
 |---------------------------------|--------------------------------------------------------------|
-| `"reservoir_downstream_gage"`     | Flow at the nearest gauge below each reservoir. This is majority reservoir release plus any unmanaged flows which enter the gauge catchment below the reservoir (magnitude depends how far from the reservoir the gauge is).                           |
+| `"reservoir_downstream_gage"`     | Flow at the nearest gauge below each reservoir. This is majority reservoir release plus any unmanaged flows which enter the gauge catchment below the reservoir (magnitude depends on how far from the reservoir the gauge is).                           |
 | `"res_storage"`                    | Reservoir storages.                                    |
-| `"major_flow"`                     | Flow at major node locations including USGS gauges (e.g., Montague, and Trenton gauges) and confluence points (e.g., confluence of Schuykill and Delaware Rivers).                         |
+| `"major_flow"`                     | Flow at major node locations including USGS gauges (e.g., Montague, and Trenton gauges) and confluence points (e.g., confluence of Schuylkill and Delaware Rivers).                         |
 | `"res_release"`                    | Reservoir releases.                |
 | `"downstream_release_target"`      | Downstream total release targets for NYC reservoirs. This is the total release from NYC reservoirs, unless the reservoir has sufficient storage to meet the target release.             |
 | `"inflow"`                         | Inflow data for each node. This is reservoir inflow, or marginal catchment inflow for downstream nodes.                              |

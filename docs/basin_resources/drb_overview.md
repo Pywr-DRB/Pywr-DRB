@@ -30,7 +30,7 @@ The links below provide access to resources developed and maintained by the DRBC
 
 ## U.S. Geological Survey Resources
 
-The U.S. Geological Survey (USGS) has conducted several scientific studies within the DRB as part of their [Regional Water Availability Assessment](https://www.usgs.gov/special-topics/integrated-water-availability-assessments/science/regional-assessments) activites. You can read more about the motiviation, ongoing work, and outcomes of this science using the links below. 
+The U.S. Geological Survey (USGS) has conducted several scientific studies within the DRB as part of their [Regional Water Availability Assessment](https://www.usgs.gov/special-topics/integrated-water-availability-assessments/science/regional-assessments) activities. You can read more about the motivation, ongoing work, and outcomes of this science using the links below. 
 
 - [USGS Regional Water Availability Assessment: Delaware River Basin](https://www.usgs.gov/mission-areas/water-resources/science/regional-water-availability-assessment-delaware-river-basin)
 - [Water Science and Management in the Delaware River Basin](https://labs.waterdata.usgs.gov/visualizations/delaware-basin-story/index.html#/)

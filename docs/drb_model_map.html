@@ -67,10 +67,35 @@
 
 
 
+            // Basemap: Esri World Light Gray Canvas (base map plus place labels).
+            // These tile services do not require an API key.
             var tile_layer_1a0c34ff56b12a465ec816d872ec6d34 = L.tileLayer(
-                "https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png",
-                {"attribution": "\u0026copy; \u003ca target=\"_blank\" href=\"http://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors \u0026copy; \u003ca target=\"_blank\" href=\"http://cartodb.com/attributions\"\u003eCartoDB\u003c/a\u003e, CartoDB \u003ca target=\"_blank\" href =\"http://cartodb.com/attributions\"\u003eattributions\u003c/a\u003e", "detectRetina": false, "maxNativeZoom": 18, "maxZoom": 18, "minZoom": 0, "noWrap": false, "opacity": 1, "subdomains": "abc", "tms": false}
-            ).addTo(map_454bf93d7c44900cad963b62ba1953b1);
+                "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+                {"attribution": "Tiles \u0026copy; \u003ca target=\"_blank\" href=\"https://www.esri.com/\"\u003eEsri\u003c/a\u003e \u0026mdash; Esri, HERE, Garmin, \u0026copy; \u003ca target=\"_blank\" href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors, and the GIS user community", "detectRetina": false, "maxNativeZoom": 16, "maxZoom": 18, "minZoom": 0, "noWrap": false, "opacity": 1, "tms": false}
+            );
+            var tile_layer_labels_1a0c34ff56b12a465ec816d872ec6d34 = L.tileLayer(
+                "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
+                {"detectRetina": false, "maxNativeZoom": 16, "maxZoom": 18, "minZoom": 0, "noWrap": false, "opacity": 1, "tms": false}
+            );
+
+            // Re-request a basemap tile a few times if it fails to load, so that a
+            // dropped connection does not leave a blank square in the map.
+            function retry_failed_tile(event) {
+                var tile = event.tile;
+                var attempt = tile._retry_count || 0;
+                if (attempt >= 3) { return; }
+                tile._retry_count = attempt + 1;
+                setTimeout(function () {
+                    tile.src = tile.src.split("?")[0] + "?retry=" + tile._retry_count;
+                }, 400 * tile._retry_count);
+            }
+            tile_layer_1a0c34ff56b12a465ec816d872ec6d34.on("tileerror", retry_failed_tile);
+            tile_layer_labels_1a0c34ff56b12a465ec816d872ec6d34.on("tileerror", retry_failed_tile);
+
+            var basemap_1a0c34ff56b12a465ec816d872ec6d34 = L.layerGroup([
+                tile_layer_1a0c34ff56b12a465ec816d872ec6d34,
+                tile_layer_labels_1a0c34ff56b12a465ec816d872ec6d34
+            ]).addTo(map_454bf93d7c44900cad963b62ba1953b1);
 
 
             var poly_line_ee33f282598cda66dc02cc15a40db339 = L.polyline(
@@ -12100,7 +12125,7 @@
 
             var layer_control_57f96125b4f2f131191bf7c642ff70fe = {
                 base_layers : {
-                    "cartodbpositron" : tile_layer_1a0c34ff56b12a465ec816d872ec6d34,
+                    "Light Gray Canvas" : basemap_1a0c34ff56b12a465ec816d872ec6d34,
                 },
                 overlays :  {
                     "DRB Boundary" : feature_group_e322632d6ffb160a1af833d5f6d27ec1,
